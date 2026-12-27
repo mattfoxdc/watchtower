@@ -1,16 +1,16 @@
-const L_ALL={"News and talk": [["AP News", "apnews.com"], ["C-SPAN", "www.c-span.org"], ["AllSides", "www.allsides.com"], ["Wisconsin Emergency Management", "wem.wi.gov"], ["The Center Square", "www.thecentersquare.com"], ["Washington Examiner", "www.washingtonexaminer.com"], ["Door County Pulse", "doorcountypulse.com"], ["EWTN News", "www.ewtnnews.com"], ["Vatican News", "www.vaticannews.va/en.html"], ["Google Trends", "trends.google.com"]], "Markets and money": [["Bureau of Labor Statistics", "www.bls.gov"], ["S&P 500 chart (FRED)", "fred.stlouisfed.org/series/SP500"], ["Federal Reserve news", "www.federalreserve.gov/newsevents.htm"], ["FRED", "fred.stlouisfed.org"], ["US Debt Clock", "www.usdebtclock.org"], ["Treasury data", "fiscaldata.treasury.gov"], ["EIA energy and gas", "www.eia.gov"], ["CME FedWatch", "www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html"]], "Military and security": [["USNI News", "news.usni.org"], ["Defense News", "www.defensenews.com"], ["Institute for the Study of War", "understandingwar.org"], ["CISA", "www.cisa.gov"]], "Flights and ships": [["Airplanes.live map", "globe.airplanes.live"], ["adsb.lol map", "adsb.lol"], ["BoatNerd Great Lakes ships", "ais.boatnerd.com"]], "Weather, water, roads": [["NWS Green Bay", "www.weather.gov/grb/"], ["Windy", "www.windy.com"], ["LightningMaps", "www.lightningmaps.org"], ["Seagull", "seagull.glos.org"], ["NOAA Marine", "www.weather.gov/grb/marine"], ["511 Wisconsin", "511wi.gov"], ["PowerOutage", "poweroutage.us"]], "Local watch": [["Maritime Museum cams", "dcmm.org/live-video-feeds/"], ["Door County scanner frequencies", "www.radioreference.com/db/browse/ctid/3066"], ["Explore.org", "explore.org"]], "Earth and disasters": [["USGS Earthquakes", "earthquake.usgs.gov"], ["Zoom Earth", "zoom.earth"], ["NASA fire map", "firms.modaps.eosdis.nasa.gov"], ["Smithsonian Volcanoes", "volcano.si.edu"], ["AirNow", "www.airnow.gov"]], "Space and sky": [["NOAA Space Weather", "www.swpc.noaa.gov"], ["Aurora Dashboard", "www.swpc.noaa.gov/communities/aurora-dashboard-experimental"], ["Space Launch Now", "spacelaunchnow.me"], ["Clear Dark Sky", "www.cleardarksky.com"], ["Stellarium", "stellarium-web.org"], ["Heavens-Above", "www.heavens-above.com"], ["NASA Picture of the Day", "apod.nasa.gov"]], "Facts and fun": [["Our World in Data", "ourworldindata.org"], ["Neal.fun", "neal.fun"], ["Radio Garden", "radio.garden"]]};
 // ── Edit these lists to change the site ──
 const HOME=[44.834,-87.377];
-const CAMS=[["ZYKB7IqxMZ4","Ship canal, looking north"],["bUomNllBJRU","Ship canal, looking south"]];
-const MORECAMS=[["🚗","Road cameras","511wi.gov"],["⛴️","Washington Island Ferry","wisferry.com"],["🗼","Cana Island causeway","iframely.net/iKKVe6w"],["⚓","Maritime Museum","dcmm.org/live-video-feeds/"],["🦉","Wildlife cams","explore.org"],["🌍","World cams","www.earthcam.com"]];
-const TILES=[["✝️","Vatican News","www.vaticannews.va/en.html"],["📺","EWTN News","www.ewtnnews.com"],["⚡","Lightning map","www.lightningmaps.org"],["🔥","Fire map","firms.modaps.eosdis.nasa.gov"],["🌋","Volcanoes","volcano.si.edu"],["📻","World radio","radio.garden"],["🌠","Night sky","stellarium-web.org"],["🛰️","What flies over","www.heavens-above.com"],["🔭","Space photo of the day","apod.nasa.gov"],["💸","US Debt Clock","www.usdebtclock.org"],["📊","World in charts","ourworldindata.org"],["🕹️","Fun experiments","neal.fun"],["📈","What people search","trends.google.com"],["🔌","Power outages","poweroutage.us"],["💨","Air quality","www.airnow.gov"],["🚓","Police scanner list","www.radioreference.com/db/browse/ctid/3066"],["🚨","Wisconsin emergencies","wem.wi.gov"],["🛡️","Cyber warnings","www.cisa.gov"]];
+// [YouTube id, name]. Add or remove a line to change the cameras.
+const CAMS=[["ZYKB7IqxMZ4","Sturgeon Bay canal, north"],["bUomNllBJRU","Sturgeon Bay canal, south"],["UmiLYeh8-r8","Washington Island ferry"],["Zot8ShPuuKg","Northport Pier, camera 1"],["TXQcLxneF5A","Northport Pier, camera 2"],["aznpm4poXp4","Gills Rock dock"],["iKZtz27o6ns","Ephraim harbor"],["yUZ01qLCNfo","Ephraim, Edgewater view"],["HaxnYyI7YvI","Goats on the roof, Sister Bay"]];
+const FAR=[["K-zknhNgt7Y","St. Peter's Square, Vatican"],["tj4knR4r1UU","Earth from the space station"]];
 const WINDY=(o,z=7)=>`https://embed.windy.com/embed2.html?lat=44.8&lon=-87.4&zoom=${z}&level=surface&overlay=${o}&menu=&message=true&calendar=now&type=map&location=coordinates&metricWind=mph&metricTemp=%C2%B0F`;
 const SHIP=(lat,lng,z)=>`https://embed.myshiptracking.com/embed?myst_width=100%25&myst_height=600&zoom=${z}&lat=${lat}&lng=${lng}`;
-const PLANE=q=>`https://adsb.lol/?${q}&hideSidebar&hideButtons`;
+const AIR=(lat,lon,z)=>`https://avioadsb.org/embed/map?lat=${lat}&lon=${lon}&zoom=${z}&style=dark&theme=dark&accent=e9b95a`;
+const BOLT="https://map.blitzortung.org/index.php?interactive=1&NavigationControl=0&FullScreenControl=0&Cookies=0&InfoDiv=0&MenuButtonDiv=1&ScaleControl=0&LightningRangeValue=6&LightningStriking=1&MapStyle=3&MapStyleRangeValue=0&Advertisment=0#5/44.8/-87.4";
 const MAPS={
-wx:[["🌧 Rain and snow",WINDY("radar"),"Radar. Blue and green are light, yellow and red are heavy."],["☁️ Clouds",WINDY("satellite",6),"Satellite view of clouds moving."],["💨 Wind",WINDY("wind",6),"Moving lines show wind direction. Brighter color means stronger."],["🌊 Waves",WINDY("waves",7),"Wave height on the lake and bay."]],
-ships:[["Great Lakes",SHIP(44.83,-87.35,7),"Ship positions from MyShipTracking. Winter is quiet on the Lakes."],["🛳 Cruise ports",SHIP(24.5,-79,6),"Florida and the Bahamas, the busiest cruise water. Cruise ships are passenger ships: the layers button shows each ship type's color."],["World",SHIP(30,-30,3),"Zoom in anywhere."]],
-planes:[["Over Door County",PLANE("lat=44.83&lon=-87.38&zoom=8"),"Live aircraft from adsb.lol. An empty map means nothing is overhead."],["🎖 Military",PLANE("lat=39&lon=-95&zoom=4&filterDbFlag=military"),"Only military aircraft that are broadcasting. Some fly with tracking off."],["All US",PLANE("lat=39&lon=-95&zoom=4"),"Live aircraft from adsb.lol."]]};
+wx:[["🌧 Rain and snow",WINDY("radar"),"Radar. Blue and green are light, yellow and red are heavy."],["☁️ Clouds",WINDY("satellite",6),"Satellite view of clouds."],["💨 Wind",WINDY("wind",6),"Moving lines show wind direction. Brighter means stronger."],["🌊 Waves",WINDY("waves",7),"Wave height on the lake and bay."],["⚡ Lightning",BOLT,"Strikes as they happen, from Blitzortung.org. Quiet in winter."]],
+ships:[["Great Lakes",SHIP(44.83,-87.35,7),"Ship positions from MyShipTracking. Winter is quiet on the Lakes."],["🛳 Cruise ports",SHIP(24.5,-79,6),"Florida and the Bahamas. Cruise ships are passenger ships: the layers button shows their color."],["World",SHIP(30,-30,3),"Zoom in anywhere."]],
+planes:[["Near Door County",AIR(44.83,-87.38,7),"Live aircraft from AvioADSB."],["All US",AIR(39,-95,4),"Live aircraft from AvioADSB."],["Europe",AIR(48,10,4),"Live aircraft from AvioADSB."],["🎖 Military","mil","Military aircraft that are broadcasting. Some fly with tracking off."]]};
 
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -65,22 +65,39 @@ if(f.value?.[0]?.max_class){const m=f.value[0].max_class,size={A:"tiny",B:"tiny"
 $("#flare").textContent=`Latest burst of energy: ${m}, which is ${size}. Scale runs A, B, C, M, X, each 10 times stronger. Only M and X can disturb radio or GPS.`}});
 
 // News and money come from news.json, rebuilt on GitHub every 30 minutes
+function spark(h){if(!h||h.length<2)return"";const lo=Math.min(...h),r=Math.max(...h)-lo||1,pts=h.map((v,i)=>`${(i*200/(h.length-1)).toFixed(1)},${(42-(v-lo)/r*38).toFixed(1)}`).join(" ");
+return`<svg class="spark" viewBox="0 0 200 46" preserveAspectRatio="none"><polygon fill="#e9b95a22" points="0,46 ${pts} 200,46"/><polyline fill="none" stroke="#e9b95a" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}"/></svg>`}
 const news=()=>safe(async()=>{const d=await get("news.json?"+Date.now());
 const item=i=>`<details class="news"><summary>${esc(i.h)}</summary><div>${i.d?esc(i.d):"No summary from the publisher."}<small>${esc(i.s||"USNI News")} · ${md(i.t*1000)}, ${clock(i.t*1000)}</small>${ext(i.u,"Read the full story →")}</div></details>`;
-const fresh=a=>(a||[]).filter(i=>Date.now()-i.t*1000<5*864e5);
 const top=(d.items||[]).filter(i=>Date.now()-i.t*1000<48*36e5);
 $("#news").innerHTML=top.map(item).join("")||`<div class="pad">Nothing serious to report. Enjoy your day.</div>`;done("#news");
-$("#navy").innerHTML=fresh(d.navy).map(item).join("")||`<div class="pad">${ext("https://news.usni.org","See the latest at USNI News →")}</div>`;
-const M=d.money||{};$("#money").innerHTML=["stocks","mortgage","gas","inflation"].filter(k=>M[k]&&Date.now()-new Date(M[k].date)<(k==="inflation"?80:14)*864e5).map(k=>{const m=M[k];return`<div class="card"><span>${esc(m.name)}</span><div class="big">${esc(m.value)}</div><span>${esc(m.note)}</span><span>${k==="inflation"?fmt(m.date+"T12:00:00Z",{month:"long"})+" report":"As of "+md(m.date+"T12:00:00Z")}</span></div>`}).join("")+`<div class="card wide" id="debtc"></div>`;debt()},"#news");
+$("#navy").innerHTML=(d.navy||[]).filter(i=>Date.now()-i.t*1000<5*864e5).slice(0,3).map(item).join("")||`<div class="pad">No new reports this week.</div>`;
+const M=d.money||{};$("#money").innerHTML=["stocks","mortgage","gas","inflation"].filter(k=>M[k]&&Date.now()-new Date(M[k].date)<(k==="inflation"?80:14)*864e5).map(k=>{const m=M[k];return`<div class="card"><span>${esc(m.name)}</span><div class="big">${esc(m.value)}</div>${spark(m.hist)}<span>${esc(m.note)}</span><span>${k==="inflation"?fmt(m.date+"T12:00:00Z",{month:"long"})+" report. Line: past year.":"As of "+md(m.date+"T12:00:00Z")}</span></div>`}).join("")+`<div class="card wide" id="debtc"></div>`;debt()},"#news");
 let DEBT;
-const debt=()=>safe(async()=>{DEBT=DEBT||(await get("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=1")).data[0];
-$("#debtc").innerHTML=`<span>US national debt</span><div class="big">$${(DEBT.tot_pub_debt_out_amt/1e12).toFixed(2)} trillion</div><span>What the federal government owes. As of ${md(DEBT.record_date+"T12:00:00Z")}.</span>`});
+const debt=()=>safe(async()=>{DEBT=DEBT||(await get("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=120")).data;
+const d=DEBT[0];$("#debtc").innerHTML=`<span>US national debt</span><div class="big">$${(d.tot_pub_debt_out_amt/1e12).toFixed(2)} trillion</div>${spark(DEBT.map(x=>x.tot_pub_debt_out_amt/1e12).reverse())}<span>What the federal government owes. Line: past six months. As of ${md(d.record_date+"T12:00:00Z")}.</span>`});
 
+// Dark maps drawn by this page
+const dark=(id,c,z,o={})=>{const m=L.map(id,{scrollWheelZoom:false,...o}).setView(c,z);m.attributionControl.setPrefix(false);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{className:"base",attribution:"© OpenStreetMap"}).addTo(m);return m};
+let rmap,rframes=[],ri=0;
+const radar=()=>safe(async()=>{const d=await get("https://api.rainviewer.com/public/weather-maps.json");
+if(!rmap){rmap=dark("radar",HOME,6,{dragging:false,touchZoom:false,zoomControl:false,doubleClickZoom:false});L.circleMarker(HOME,{radius:6,color:"#e9b95a",fillOpacity:1}).addTo(rmap)}
+rframes.forEach(f=>f.layer.remove());
+rframes=d.radar.past.slice(-12).map(f=>({time:f.time*1000,layer:L.tileLayer(`${d.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,attribution:"RainViewer"}).addTo(rmap)}))},null);
+setInterval(()=>{if(!rframes.length||document.hidden)return;rframes[ri%rframes.length]?.layer.setOpacity(0);ri=(ri+1)%rframes.length;const f=rframes[ri];f.layer.setOpacity(.75);$("#rtime").textContent="Radar · "+clock(f.time)},600);
+
+let evmap,evdots,EV=[];
+function drawEvents(){if(!evmap)return;evdots.clearLayers();EV.forEach(e=>L.marker(e.ll,{icon:L.divIcon({className:"",iconSize:[e.s,e.s],html:`<div class="pulse" style="width:${e.s}px;height:${e.s}px;--c:${e.c}"></div>`})}).bindPopup(e.html).addTo(evdots))}
 const events=()=>safe(async()=>{const U="https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/";
 const [q,w,v]=await Promise.allSettled([get(U+"2.5_day.geojson"),get("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=wildfires&days=7"),get("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=volcanoes&days=14")]);
 const US=/Alaska|California|Nevada|Hawaii|Oklahoma|Texas|Washington|Oregon|Montana|Idaho|Utah|Wyoming|Puerto Rico|, CA$|Tennessee|Missouri|New York|Arkansas|Kansas|New Mexico|Arizona|Colorado|South Carolina|Illinois|Kentucky|Ohio|Michigan|Wisconsin|Minnesota/;
 const ev=(i,t,sub,u)=>`<div class="event">${i} ${ext(u,esc(t))}<span>${esc(sub)}</span></div>`;
-const out=[];
+const out=[];EV=[];
+if(q.value)q.value.features.filter(f=>f.properties.mag>=4).forEach(f=>EV.push({ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]],s:Math.round(f.properties.mag*2.4),c:"#ff6b5e",html:`Earthquake ${f.properties.mag.toFixed(1)}<br>${esc(f.properties.place)}<br>${md(f.properties.time)}`}));
+const pin=(e,c)=>{const g=e.geometry.at(-1),x=g?.coordinates;if(x&&typeof x[0]==="number")EV.push({ll:[x[1],x[0]],s:12,c,html:`${esc(e.title)}<br>${md(g.date)}`})};
+if(w.value)w.value.events.filter(e=>!/prescribed/i.test(e.title)).forEach(e=>pin(e,"#ff9f43"));
+if(v.value)v.value.events.forEach(e=>pin(e,"#c792ea"));
+drawEvents();
 if(q.value){const big=q.value.features.filter(f=>{const p=f.properties.place||"",m=f.properties.mag;return m>=5.5||(m>=4&&US.test(p)&&!/Baja/.test(p))}).sort((a,b)=>b.properties.mag-a.properties.mag).slice(0,4);
 out.push(...big.map(f=>ev("🌎",`Earthquake: ${f.properties.place}`,`Strength ${f.properties.mag.toFixed(1)} (${f.properties.mag>=6?"strong, can do serious damage":f.properties.mag>=5?"moderate, can damage weak buildings":"light, usually little damage"}) · ${md(f.properties.time)}`,f.properties.url)));
 if(!big.length)out.push(`<div class="event">🌎 No strong earthquakes in the last 24 hours.</div>`)}
@@ -102,8 +119,7 @@ $("#otd").innerHTML=(d.selected.filter(x=>!/assassin|kill|massacre|bomb|execut|o
 // Space station
 let issMap,issDot,issTimer;
 async function iss(){try{const p=await get("https://api.wheretheiss.at/v1/satellites/25544");const ll=[p.latitude,p.longitude];
-if(!issMap&&window.L){issMap=L.map("issmap",{zoomControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false}).setView(ll,2);issMap.attributionControl.setPrefix(false);
-L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{className:"base",attribution:"© OpenStreetMap"}).addTo(issMap);issDot=L.circleMarker(ll,{radius:9,color:"#e9b95a",fillOpacity:.9}).addTo(issMap)}
+if(!issMap&&window.L){issMap=dark("issmap",ll,2,{zoomControl:false,dragging:false,touchZoom:false,doubleClickZoom:false});issDot=L.circleMarker(ll,{radius:9,color:"#e9b95a",fillOpacity:.9}).addTo(issMap)}
 issDot?.setLatLng(ll);issMap?.setView(ll,2,{animate:false});
 const r=Math.PI/180,[a,b]=HOME,h=Math.sin((p.latitude-a)*r/2)**2+Math.cos(a*r)*Math.cos(p.latitude*r)*Math.sin((p.longitude-b)*r/2)**2;
 const mi=Math.round(7918*Math.asin(Math.sqrt(h)));
@@ -111,34 +127,49 @@ $("#isstext").innerHTML=`<b>${mi.toLocaleString()} miles from Sturgeon Bay</b><d
 catch{if(!issMap)$("#isstext").textContent="Position not available right now."}}
 
 // Pictures that refresh
-function pictures(){const t=Math.floor(Date.now()/3e5);$("#kgrb").src=`https://radar.weather.gov/ridge/standard/KGRB_loop.gif?${t}`;
-if(location.hash==="#explore"){$("#sun").src=`https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0193.jpg?${t}`;$("#earth").src=`https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg?${t}`}}
+function pictures(){if(location.hash!=="#world")return;const t=Math.floor(Date.now()/3e5);
+$("#sun").src=`https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0193.jpg?${t}`;$("#earth").src=`https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg?${t}`;$("#aurora").src=`https://services.swpc.noaa.gov/images/aurora-forecast-northern-hemisphere.jpg?${t}`}
 
-// Static pieces
-$("#cams").innerHTML=CAMS.map(([id,n])=>`<div class="card"><iframe class="vid" data-src="https://www.youtube.com/embed/${id}?autoplay=1&mute=1&playsinline=1&rel=0" title="${n}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe><div class="cap"><b>${n}</b><span class="live">LIVE</span></div></div>`).join("");
-const tile=([i,n,u])=>ext("https://"+u,`<i>${i}</i>${n}`,"tile");
-$("#morecams").innerHTML=MORECAMS.map(tile).join("");$("#tiles").innerHTML=TILES.map(tile).join("");
-$("#all").innerHTML=Object.entries(L_ALL).map(([k,v])=>`<h3>${esc(k)}</h3>${v.map(([n,u])=>ext("https://"+u,esc(n))).join("")}`).join("");
-$("#surprise").onclick=()=>window.open("https://"+TILES[Math.floor(Math.random()*TILES.length)][2],"_blank","noopener");
+// Videos load when on screen and stop when scrolled away, to spare phone data
+const eye=new IntersectionObserver(es=>es.forEach(e=>{const b=e.target,f=b.querySelector("iframe");
+if(e.isIntersecting&&!f)b.innerHTML=`<iframe src="https://www.youtube.com/embed/${b.dataset.v}?autoplay=1&mute=1&playsinline=1&rel=0" title="${esc(b.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
+else if(!e.isIntersecting&&f)f.remove()}),{rootMargin:"120px"});
+const cam=([id,n])=>`<div class="cam" data-v="${id}" title="${esc(n)}" style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)"></div>`;
+const camcard=c=>`<div class="card">${cam(c)}<div class="cap"><b>${esc(c[1])}</b><span class="live">LIVE</span></div></div>`;
+$("#herocam").innerHTML=cam(CAMS[0]);$("#camlist").innerHTML=CAMS.map(camcard).join("");$("#farlist").innerHTML=FAR.map(camcard).join("");
+$$(".cam").forEach(c=>eye.observe(c));
+
+// Military aircraft, drawn here. The free feed allows 100 looks a day, so refresh gently.
+let milmap,mildots,milAt=0;
+async function military(){if(!milmap){milmap=dark("milmap",[39,-95],3);mildots=L.layerGroup().addTo(milmap)}milmap.invalidateSize();
+if(Date.now()-milAt<12e4)return;milAt=Date.now();
+try{const d=await get("https://avioadsb.org/v1/mil");const a=(d.ac||[]).filter(x=>x.lat!=null);mildots.clearLayers();
+a.forEach(x=>L.marker([x.lat,x.lon],{icon:L.divIcon({className:"plane",iconSize:[20,20],html:`<div style="transform:rotate(${+x.track||0}deg)">▲</div>`})}).bindPopup(`<b>${esc(x.flight||x.r||x.hex)}</b><br>${esc(x.desc||x.t||"Military aircraft")}<br>${x.alt_baro==="ground"?"On the ground":x.alt_baro!=null?(+x.alt_baro).toLocaleString()+" feet up":""}`).addTo(mildots));
+$("#planesnote").textContent=`${a.length} military aircraft broadcasting worldwide at ${clock(Date.now())}. Data: AvioADSB.`}
+catch{milAt=0;$("#planesnote").textContent="The free military feed is at its daily limit for your network, or is down. Try again later."}}
+setInterval(()=>{if(!document.hidden&&location.hash==="#track"&&PICK.planes===3)military()},12e4);
+
+// Buttons
 $$(".chips").forEach(c=>{const id=c.dataset.for;c.innerHTML=MAPS[id].map((m,i)=>`<button type="button" data-i="${i}">${m[0]}</button>`).join("");
 c.onclick=e=>{const b=e.target.closest("button");if(b)pick(id,+b.dataset.i)}});
 const PICK={wx:0,ships:0,planes:0};
-function pick(id,i){PICK[id]=i;const m=MAPS[id][i],f=$("#"+id);if(f.getAttribute("src")!==m[1])f.src=m[1];$("#"+id+"note").textContent=m[2];$$(`[data-for="${id}"] button`).forEach((b,j)=>b.classList.toggle("on",i===j))}
+function pick(id,i){PICK[id]=i;const m=MAPS[id][i],f=$("#"+id),mil=m[1]==="mil";if(id==="planes"){f.hidden=mil;$("#milmap").hidden=!mil}if(!mil&&f.getAttribute("src")!==m[1])f.src=m[1];$("#"+id+"note").textContent=m[2];if(mil){milAt=0;military()}$$(`[data-for="${id}"] button`).forEach((b,j)=>b.classList.toggle("on",i===j))}
 $("#share").onclick=async()=>{const d={title:"The Watchtower",text:"Live Door County weather, cameras, ships and news.",url:"https://mattfoxdc.github.io/watchtower/"};
 try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.url);$("#share").textContent="Link copied"}}catch{}};
 
-function show(){const id=["home","weather","watch","explore"].includes(location.hash.slice(1))?location.hash.slice(1):"home";
+const TABS=["home","cams","track","weather","world"];
+function show(){const id=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"home";
 $$("section").forEach(s=>s.classList.toggle("on",s.id===id));$$("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#"+id));
-// videos play only while Home is open
-$$("#cams iframe").forEach(f=>{if(id==="home"){if(!f.getAttribute("src"))f.src=f.dataset.src}else f.removeAttribute("src")});
+scrollTo(0,0);
 if(id==="weather")pick("wx",PICK.wx);
-if(id==="watch"){pick("ships",PICK.ships);pick("planes",PICK.planes)}
-clearInterval(issTimer);if(id==="explore"){pictures();iss().then(()=>issMap?.invalidateSize());issTimer=setInterval(()=>document.hidden||iss(),5000)}
-scrollTo(0,0)}
+if(id==="home")setTimeout(()=>rmap?.invalidateSize(),50);
+clearInterval(issTimer);
+if(id==="track"){pick("ships",PICK.ships);pick("planes",PICK.planes);iss().then(()=>issMap?.invalidateSize());issTimer=setInterval(()=>document.hidden||iss(),5000)}
+if(id==="world"){if(!evmap&&window.L){evmap=dark("evmap",[25,-40],1);evdots=L.layerGroup().addTo(evmap);drawEvents()}evmap?.invalidateSize();const s=$("#stars");if(!s.getAttribute("src"))s.src=s.dataset.src;pictures()}}
 addEventListener("hashchange",show);show();
 const tick=()=>$("#clock").textContent=fmt(Date.now(),{weekday:"long",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" Door County time";
 const every=(min,...f)=>{f.forEach(x=>x());setInterval(()=>document.hidden||f.forEach(x=>x()),min*6e4)};
 tick();setInterval(tick,15000);setInterval(tickLaunch,1000);
-pictures();setInterval(pictures,3e5);
-every(5,alerts,obs,water,space);every(15,news,events);every(30,forecast,sun);every(360,launch,otd);
+setInterval(pictures,3e5);
+every(5,alerts,obs,water,space,radar);every(15,news,events);every(30,forecast,sun);every(360,launch,otd);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){alerts();obs();news()}});

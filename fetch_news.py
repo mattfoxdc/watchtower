@@ -66,22 +66,24 @@ def fred(series, days):
     return [(d, float(v)) for d, v in rows if v not in ("", ".")]
 def moved(x): return "Up" if x > 0 else "Down"
 def money_card(key):
+    def card(name, value, note, date, hist): return {"name": name, "value": value, "note": note, "date": date, "hist": [round(x, 3) for x in hist]}
     if key == "stocks":
-        r = fred("SP500", 20); (d, v), p = r[-1], r[-2][1]
+        r = fred("SP500", 120); (d, v), p = r[-1], r[-2][1]
         x = (v/p - 1) * 100
-        return {"name": "Stock market", "value": f"{v:,.0f}", "note": f"S&P 500, the 500 biggest US companies. {moved(x)} {abs(x):.1f}% from the day before.", "date": d}
+        return card("Stock market", f"{v:,.0f}", f"S&P 500, the 500 biggest US companies. {moved(x)} {abs(x):.1f}% from the day before.", d, [x for _, x in r])
     if key == "mortgage":
-        r = fred("MORTGAGE30US", 40); (d, v), p = r[-1], r[-2][1]
+        r = fred("MORTGAGE30US", 370); (d, v), p = r[-1], r[-2][1]
         note = "Same as last week." if v == p else f"{moved(v-p)} {abs(v-p):.2f} from last week."
-        return {"name": "Home loan rate", "value": f"{v:.2f}%", "note": "Average 30-year mortgage. " + note, "date": d}
+        return card("Home loan rate", f"{v:.2f}%", "Average 30-year mortgage. " + note, d, [x for _, x in r])
     if key == "gas":
-        r = fred("GASREGMWW", 40); (d, v), p = r[-1], r[-2][1]
+        r = fred("GASREGMWW", 370); (d, v), p = r[-1], r[-2][1]
         c = round((v-p) * 100)
         note = "Same as last week." if c == 0 else f"{moved(c)} {abs(c)}¢ from last week."
-        return {"name": "Gas, Midwest", "value": f"${v:.2f}", "note": "Regular, per gallon. " + note, "date": d}
-    r = fred("CPIAUCNS", 500); d, v = r[-1]
-    year_ago = dict(r)[str(int(d[:4]) - 1) + d[4:]]
-    return {"name": "Inflation", "value": f"{(v/year_ago - 1) * 100:.1f}%", "note": "How much prices rose over one year. Comes out monthly.", "date": d}
+        return card("Gas, Midwest", f"${v:.2f}", "Regular, per gallon. " + note, d, [x for _, x in r])
+    r = fred("CPIAUCNS", 800); d, v = r[-1]; by = dict(r)
+    ago = lambda day: str(int(day[:4]) - 1) + day[4:]
+    hist = [(by[k]/by[ago(k)] - 1) * 100 for k, _ in r if ago(k) in by]
+    return card("Inflation", f"{hist[-1]:.1f}%", "How much prices rose over one year. Comes out monthly.", d, hist)
 money = old.get("money", {})
 for key in ("stocks", "mortgage", "gas", "inflation"):
     try: money[key] = money_card(key)
