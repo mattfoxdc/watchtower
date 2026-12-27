@@ -70,7 +70,7 @@ return`<svg class="spark" viewBox="0 0 200 46" preserveAspectRatio="none"><polyg
 const item=(i,tag)=>`<details class="news"><summary>${esc(i.h)}</summary><div>${i.d?esc(i.d):"No summary from the publisher."}<small>${esc(i.s||"USNI News")}${i.n>1?` · covered by ${i.n} newsrooms`:""} · ${md(i.t*1000)}, ${clock(i.t*1000)}</small>${ext(i.u,"Read the full story →")}</div></details>`;
 function list(el,a,hours,empty){const f=(a||[]).filter(i=>Date.now()-i.t*1000<hours*36e5);$(el).innerHTML=f.map(i=>item(i)).join("")||`<div class="pad">${empty}</div>`;done(el)}
 const news=()=>safe(async()=>{const d=await get("news.json?"+Date.now());
-list("#news",d.top,48,"No major stories right now.");list("#navy",d.navy,120,"No new reports this week.");list("#faith",d.faith,72,"Nothing new today.");list("#local",d.local,168,"Nothing new from Door County.");
+list("#news",d.top,48,"No major stories right now.");list("#navy",d.navy,120,"No new reports this week.");list("#faith",d.faith,72,"Nothing new today.");list("#local",d.local,168,"Nothing new from Door County.");const L0=$("#local");L0.hidden=L0.previousElementSibling.hidden=!L0.querySelector("details");
 list("#mnews",d.market,72,"No market news right now.");list("#biz",d.biz,168,"Nothing new that affects owners.");
 STORMS=d.storms||[];
 const M=d.money||{};$("#cards").innerHTML=["mortgage","gas","inflation"].filter(k=>M[k]&&Date.now()-new Date(M[k].date)<(k==="inflation"?80:14)*864e5).map(k=>{const m=M[k];return`<div class="card"><span>${esc(m.name)}</span><div class="big">${esc(m.value)}</div>${spark(m.hist)}<span>${esc(m.note)}</span><span>${k==="inflation"?fmt(m.date+"T12:00:00Z",{month:"long"})+" report":"As of "+md(m.date+"T12:00:00Z")}</span></div>`}).join("")},"#news");
