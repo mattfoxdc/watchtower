@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<meta name="theme-color" content="#071027"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="img/icon180.png"><link rel="icon" href="img/icon64.png"><link rel="manifest" href="manifest.json"><title>The Watchtower</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"><script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Playfair+Display:wght@600&family=EB+Garamond&family=Montserrat:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d141c;--card:#16212d;--tx:#eef1f4;--mu:#9aa8b6;--ac:#e3b45c}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:19px/1.4 'EB Garamond',Georgia,serif}
+header{padding:18px 16px 4px;text-align:center}h1{margin:0;font:600 30px 'Playfair Display',serif}
+#clock{color:var(--mu);font-size:16px}
+nav{position:sticky;top:0;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:10px 12px;z-index:2}
+nav a{flex:none;font:600 12px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--mu);text-decoration:none;padding:8px 12px;border:1px solid #2a3a4c;border-radius:20px}
+nav a.on{color:var(--bg);background:var(--ac);border-color:var(--ac)}
+main{max-width:1000px;margin:auto;padding:0 12px 30px}section{display:none}section.on{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.c{background:var(--card);border-radius:12px;padding:14px;min-width:0}.w{grid-column:1/-1}
+h2{margin:0 0 8px;font:600 13px Montserrat,sans-serif;text-transform:uppercase;letter-spacing:.08em;color:var(--ac)}
+ul{list-style:none;margin:0;padding:0}li{padding:6px 0;border-top:1px solid #243446}li:first-child{border:0}
+a{color:var(--tx)}small{color:var(--mu)}iframe,img.map{width:100%;height:380px;border:0;border-radius:8px;background:#000;object-fit:contain}
+.big{font:600 34px 'Playfair Display',serif}
+
+:root{--bg:#05080d;--card:#0e1520;--tx:#eef2f6;--mu:#8b9aab;--ac:#f2b950;--ln:#1c2937}
+body{background:radial-gradient(900px 420px at 50% -120px,#1a2740 0,transparent 70%),var(--bg);min-height:100vh;padding-bottom:84px}
+header{padding:26px 16px 10px}h1{font-size:34px;letter-spacing:.02em}
+.beam{width:44px;height:44px;display:block;margin:0 auto 6px}
+#clock{font:600 11px Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.c{border:1px solid var(--ln);border-radius:16px;padding:16px;box-shadow:0 8px 24px #0006;overflow-wrap:anywhere}
+li{border-color:var(--ln);padding:10px 0}a{text-decoration:none}a:hover,a:focus-visible{color:var(--ac)}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:700px){.stats{grid-template-columns:repeat(4,1fr)}}
+.s{background:var(--card);border:1px solid var(--ln);border-radius:14px;padding:12px;color:var(--tx);min-width:0}
+.s b{display:block;font:600 24px 'Playfair Display',serif;color:var(--ac)}
+.s span{font:600 10px Montserrat,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.news{counter-reset:n}.news li{counter-increment:n;position:relative;padding-left:34px;min-height:52px}
+.news li:before{content:counter(n);position:absolute;left:0;top:8px;font:600 20px 'Playfair Display',serif;color:var(--ac)}
+.news li:not(:has(a)){padding-left:0}.news li:not(:has(a)):before{content:none}
+nav{position:fixed;top:auto;bottom:0;left:0;right:0;background:#080d14f2;border-top:1px solid var(--ln);padding:12px 12px calc(12px + env(safe-area-inset-bottom));scrollbar-width:none}
+nav a{border-color:var(--ln);padding:11px 14px}
+
+.t{display:block;margin-top:8px;font:600 9px Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.t i{font-style:normal;color:#7fc79a}.t i.fc{color:#7fb0e0}.t i.bad{color:#ff8a80}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:2px;padding:8px 4px calc(8px + env(safe-area-inset-bottom));overflow:visible}
+nav a{padding:12px 0;text-align:center;font-size:9px;letter-spacing:.02em;border:0;border-radius:10px}
+.stats{grid-template-columns:repeat(3,1fr);gap:8px}@media(min-width:700px){.stats{grid-template-columns:repeat(6,1fr)}}
+.s{padding:10px 8px}.s b{font-size:20px}.s span{font-size:8.5px}
+#lmap{height:58vh;border-radius:10px;background:#0a111a}#lmap.full{position:fixed;inset:0;height:auto;z-index:1000;border-radius:0}
+#fs.full{position:fixed;right:10px;top:calc(10px + env(safe-area-inset-top));z-index:1001}
+.base{filter:invert(1) hue-rotate(180deg) brightness(.8) saturate(.4)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+button{font:600 11px Montserrat,sans-serif;color:var(--tx);background:var(--card);border:1px solid #2a3a4c;border-radius:20px;padding:10px 13px;cursor:pointer}
+button.on{background:var(--ac);color:var(--bg);border-color:var(--ac)}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#0e1520;color:#eef2f6}.leaflet-popup-content a{color:#f2b950}
+svg.spark{width:100%;height:70px}
+
+.hero{position:relative;display:block;height:330px;border-radius:22px;overflow:hidden;border:1px solid #2b3a4f;box-shadow:0 0 40px #f2b95022;isolation:isolate;background:#0a111a}
+#hmap{position:absolute;inset:0;pointer-events:none}
+.sweep,.rings,.ping,.ht,.hb{position:absolute;pointer-events:none;z-index:500}
+.sweep{left:50%;top:50%;width:760px;height:760px;margin:-380px;border-radius:50%;background:conic-gradient(from 0deg,transparent 0 300deg,#f2b95000 300deg,#f2b95055 359deg,transparent 360deg);animation:spin 6s linear infinite}
+.rings{inset:0;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 54px,#f2b95026 55px 56px)}
+.ping{left:50%;top:50%;width:12px;height:12px;margin:-6px;border-radius:50%;background:#f2b950;animation:ping 2s ease-out infinite}
+.ht{left:16px;top:12px;text-shadow:0 2px 12px #000}.ht b{display:block;font:600 58px/1 'Playfair Display',serif}.ht span{font:600 11px Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase}
+.hb{left:12px;bottom:22px;background:#080d14d9;border-radius:20px;padding:7px 12px;font:600 10px Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.hb i,.lc h2:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#7fc79a;margin-right:7px;animation:blink 1.6s infinite}
+.gauges{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(min-width:700px){.gauges{grid-template-columns:repeat(4,1fr)}}
+.g{background:linear-gradient(160deg,#142033,#0b111b);border:1px solid var(--ln);border-radius:18px;padding:12px;text-align:center;color:var(--tx);min-width:0}
+.g>svg,.tank,.orb{width:124px;height:124px;display:block;margin:0 auto}
+.g span{display:block;margin-top:6px;font:600 9.5px Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--mu)}
+.g text{fill:var(--mu);font:600 9px Montserrat,sans-serif;text-anchor:middle}.g text.v{fill:var(--tx);font:600 24px 'Playfair Display',serif}
+.trk{fill:none;stroke:#22324a;stroke-width:6}.arc{fill:none;stroke:#7fc79a;stroke-width:6;stroke-linecap:round;stroke-dasharray:264;stroke-dashoffset:264;transition:stroke-dashoffset 1.5s ease;filter:drop-shadow(0 0 5px #7fc79a)}
+.ticks line{stroke:#3a4d68;stroke-width:1}#needle{transform-origin:50px 50px;transition:transform 1.6s cubic-bezier(.3,1.5,.5,1)}
+.tank{position:relative;border-radius:50%;overflow:hidden;border:3px solid #22324a;background:#08101a}
+#fill{position:absolute;left:0;right:0;bottom:0;height:0;background:#1f5f8f;transition:height 1.8s ease}
+#fill svg{position:absolute;left:0;bottom:calc(100% - 1px);width:200%;height:14px;fill:#1f5f8f;animation:wave 3.5s linear infinite}
+.tank b{position:absolute;inset:0;display:grid;place-items:center;font:600 22px 'Playfair Display',serif;text-shadow:0 1px 6px #000}
+.orb{border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#173a2c 0 45%,#0b111b 72%);border:3px solid #2f6b4e;animation:breathe 3.5s ease-in-out infinite}
+.orb.hot{background:radial-gradient(circle,#5a1e1e 0 45%,#0b111b 72%);border-color:#ff8a80;animation-duration:1s}.orb b{font:600 38px 'Playfair Display',serif}
+.curve{width:100%;display:block}.curve .ln{fill:none;stroke:#f2b950;stroke-width:2.5;stroke-dasharray:1;animation:draw 1.6s ease both}.curve text{fill:var(--tx);font:600 10px Montserrat,sans-serif;text-anchor:middle}.curve text.h{fill:var(--mu);font-size:8.5px}
+.thumbs{display:grid;grid-template-columns:1fr 1fr;gap:8px}.thumbs a{position:relative;display:block}.thumbs img{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:12px;display:block;background:#0a111a}
+.thumbs span{position:absolute;left:8px;bottom:8px;background:#000a;border-radius:10px;padding:3px 8px;font:600 9px Montserrat,sans-serif;text-transform:uppercase}
+.lc{background:radial-gradient(circle at 80% 0,#2a2350,var(--card) 65%);text-align:center}.count{display:flex;justify-content:center;gap:8px;margin:6px 0}
+.count div{min-width:62px;background:#0009;border:1px solid var(--ln);border-radius:12px;padding:8px 4px}.count b{display:block;font:600 28px 'Playfair Display',serif;color:var(--ac);font-variant-numeric:tabular-nums}.count span{font:600 8px Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.bar{display:block;height:4px;margin-top:6px;border-radius:4px;background:linear-gradient(90deg,#f2b950,#ff8a80)}
+section.on>*{animation:rise .5s ease both}section.on>:nth-child(2){animation-delay:.07s}section.on>:nth-child(3){animation-delay:.14s}section.on>:nth-child(4){animation-delay:.21s}
+.beam path:first-child{animation:blink 3s ease-in-out infinite}
+@keyframes spin{to{transform:rotate(360deg)}}@keyframes ping{0%{box-shadow:0 0 0 0 #f2b950aa}100%{box-shadow:0 0 0 34px #f2b95000}}
+@keyframes blink{50%{opacity:.25}}@keyframes wave{to{transform:translateX(-50%)}}@keyframes breathe{50%{box-shadow:0 0 26px #7fc79a55}}
+@keyframes draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+
+:root{--bg:#071027;--card:#0c1836;--tx:#f7efdd;--mu:#9fb0d0;--ac:#f0c15a;--ln:#27396b}
+body{background:radial-gradient(900px 520px at 50% -60px,#17306a 0,transparent 70%),var(--bg)}
+body:before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:radial-gradient(1px 1px at 20px 30px,#fff,transparent),radial-gradient(1px 1px at 130px 90px,#cfe0ff,transparent),radial-gradient(1.5px 1.5px at 210px 170px,#fff,transparent),radial-gradient(1px 1px at 70px 210px,#ffe9b0,transparent);background-size:250px 250px;opacity:.55;animation:twinkle 5s ease-in-out infinite}
+@keyframes twinkle{50%{opacity:.25}}
+header{padding:8px 12px 6px;overflow:hidden}
+.emblem{position:relative;width:min(100%,370px);margin:0 auto;aspect-ratio:1;display:none}
+.emblem img{width:100%;height:100%;display:block;-webkit-mask-image:radial-gradient(circle closest-side,#000 100%,transparent 109%);mask-image:radial-gradient(circle closest-side,#000 100%,transparent 109%)}
+.ray{position:absolute;top:15.5%;width:52%;height:13%;margin-top:-6.5%;pointer-events:none;mix-blend-mode:screen;animation:sweepray 5s ease-in-out infinite}
+.ray.l{right:61.5%;transform-origin:100% 50%;background:linear-gradient(270deg,#ffd26b99,transparent);clip-path:polygon(100% 45%,100% 55%,0 100%,0 0)}
+.ray.r{left:38.5%;transform-origin:0 50%;width:62%;background:linear-gradient(90deg,#ffd26b99,transparent);clip-path:polygon(0 45%,0 55%,100% 100%,100% 0);animation-delay:2.5s}
+.lamp{position:absolute;left:38.5%;top:15.5%;width:34px;height:34px;margin:-17px;border-radius:50%;background:radial-gradient(circle,#fff6d0,#ffc85a88 40%,transparent 70%);mix-blend-mode:screen;animation:blink 2.5s ease-in-out infinite}
+@keyframes sweepray{0%,100%{opacity:.1;transform:rotate(-6deg)}50%{opacity:.9;transform:rotate(5deg)}}
+.mini{display:flex;align-items:center;justify-content:center;gap:10px;padding:6px 0}.mini img{width:42px;height:42px;border-radius:50%;border:2px solid var(--ac)}
+h1{font:700 22px Cinzel,serif;color:#f7e3ae;letter-spacing:.05em;text-transform:uppercase}
+body[data-tab=home] .emblem{display:block}body[data-tab=home] .mini{display:none}
+h2{font:700 14px Cinzel,serif;letter-spacing:.14em;display:flex;align-items:center;gap:8px}
+h2:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#f0c15a88,transparent)}
+.lc h2{justify-content:center}.lc h2:after{display:none}
+.c,.g,.s{border-color:var(--ln)}.c{background:linear-gradient(170deg,#0f1f45ee,#091330ee)}
+.g{background:linear-gradient(160deg,#142859,#08112b);border-color:#6b5a2c}
+.hero{height:250px;border:2px solid #c99a3d;box-shadow:0 0 36px #f0c15a33}.sweep{animation-duration:6s}
+.news li:before{font-family:Cinzel,serif}
+nav{background:#06102af5;border-top:1px solid #c99a3d}
+</style></head><body>
+<header><div class="emblem"><img src="img/logo.jpg" alt="The Watchtower Info Hub: track, monitor, explore" width="900" height="900"><i class="ray l"></i><i class="ray r"></i><i class="lamp"></i></div>
+<div class="mini"><img src="img/icon180.png" alt=""><h1>The Watchtower</h1></div><div id="clock"></div></header><nav></nav>
+<main>
+<section id="home" data-t="Home"><a class="hero w" href="#map" aria-label="Open the operations map"><div id="hmap"></div><div class="sweep"></div><div class="rings"></div><div class="ping"></div><div class="ht"><b id="s5">–</b><span id="hsky">Sturgeon Bay</span></div><div class="hb"><i></i>Live radar · tap to open map</div></a><div class="c w"><h2>Critical now</h2><ul class="news"></ul><small class="t" data-k="news"></small></div>
+<div class="gauges w"><a class="g" href="#weather"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="trk"/><g class="ticks"></g><text x="50" y="16">N</text><g id="needle"><path d="M50 9l6 13H44z" fill="#f2b950"/></g><text x="50" y="56" class="v" id="s6">–</text><text x="50" y="70">MPH</text></svg><span id="gust">Wind</span></a><a class="g" href="#weather"><div class="tank"><div id="fill"><svg viewBox="0 0 200 20" preserveAspectRatio="none"><path d="M0 10q25-10 50 0t50 0t50 0t50 0V20H0z"/></svg></div><b id="s4">–</b></div><span id="trend">Canal ft</span></a><a class="g" href="#explore"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" class="trk"/><circle id="kparc" cx="50" cy="50" r="42" class="arc" transform="rotate(-90 50 50)"/><text x="50" y="57" class="v" id="s3">–</text><text x="50" y="72">OF 9</text></svg><span>Aurora Kp</span></a><a class="g" href="#local"><div class="orb" id="orb"><b id="s1">–</b></div><span>Local alerts</span></a></div><div class="c w"><h2>Next 12 hours</h2><div id="curve"></div><small class="t" data-k="forecast"></small></div>
+<div class="c w"><h2>Eyes on the canal</h2><div class="thumbs"><a href="#local"><img data-cam="ZYKB7IqxMZ4" alt="North camera still"><span>North</span></a><a href="#local"><img data-cam="bUomNllBJRU" alt="South camera still"><span>South</span></a></div></div><div class="c w lc"><h2>Next rocket launch</h2><div id="count" class="count"></div><div id="lname">Loading…</div></div><div class="c"><h2>Door County alerts</h2><ul id="alerts"><li><small>Loading…</small></li></ul><small class="t" data-k="alerts"></small></div>
+<div class="c"><h2>Worth watching</h2><ul id="watch"><li><small>Loading…</small></li></ul></div>
+<b id="s2" hidden></b><div class="c"><h2>System</h2><ul id="health"><li><small>Loading…</small></li></ul></div>
+</section>
+<section id="map" data-t="Map"><div class="c w"><h2>Operations map</h2><div class="chips" id="range"></div><div class="chips" id="layers"></div><div id="lmap"></div><button id="fs" type="button">Full screen</button><small class="t" data-k="map"></small></div>
+<div class="c w"><h2>Ships</h2><iframe title="Ship map"  data-src="https://www.vesselfinder.com/aismap?zoom=9&lat=44.83&lon=-87.35&width=100%25&height=380&names=true" allowfullscreen></iframe><p><a href="https://ais.boatnerd.com" target="_blank" rel="noopener">BoatNerd ships</a> · <a href="https://globe.airplanes.live" target="_blank" rel="noopener">Airplanes.live</a> · <a href="https://www.lightningmaps.org" target="_blank" rel="noopener">Live lightning</a></p></div>
+</section>
+<section id="weather" data-t="Weather"><div class="c"><h2>Right now</h2><div class="big" id="now">…</div><div id="nowd"></div><small class="t" data-k="obs"></small></div>
+<div class="c"><h2>Next 12 hours</h2><ul id="hourly"><li><small>Loading…</small></li></ul><small class="t" data-k="forecast"></small></div>
+<div class="c"><h2>Seven days</h2><ul id="forecast"><li><small>Loading…</small></li></ul><small class="t" data-k="forecast"></small></div>
+<div class="c"><h2>Canal water level, last 24 hours</h2><div class="big" id="water">…</div><div id="spark"></div><small class="t" data-k="water"></small></div>
+<div class="c"><h2>Wind</h2><iframe title="Wind map"  data-src="https://embed.windy.com/embed2.html?lat=44.83&lon=-87.38&zoom=7&overlay=wind" allowfullscreen></iframe></div>
+<div class="c"><h2>Marine, roads, air</h2><ul><li><a href="https://www.weather.gov/grb/marine" target="_blank" rel="noopener">NOAA marine forecast</a></li><li><a href="https://seagull.glos.org" target="_blank" rel="noopener">Seagull lake buoys</a></li><li><a href="https://511wi.gov" target="_blank" rel="noopener">511 Wisconsin roads and cameras</a></li><li><a href="https://www.airnow.gov" target="_blank" rel="noopener">AirNow air quality</a></li><li><a href="https://poweroutage.us" target="_blank" rel="noopener">Power outages</a></li></ul></div>
+</section>
+<section id="world" data-t="World"><div class="c w"><h2>Critical news</h2><ul class="news"></ul><small class="t" data-k="news"></small></div>
+<div class="c"><h2>US earthquakes, 24 hours (2.5+)</h2><ul id="quakelist"><li><small>Loading…</small></li></ul><small class="t" data-k="quakes"></small></div>
+<div class="c"><h2>World quakes (4.5+)</h2><ul id="wq"><li><small>Loading…</small></li></ul><small class="t" data-k="wq"></small></div>
+<div class="c"><h2>Natural events in the US</h2><ul id="events"><li><small>Loading…</small></li></ul><small class="t" data-k="eonet"></small></div>
+<div class="c"><h2>Volcanoes</h2><ul id="volc"><li><small>Loading…</small></li></ul><small class="t" data-k="eonet"></small></div>
+<div class="c"><h2>US national debt</h2><div class="big" id="debt">…</div><small id="debtd"></small><p><a href="https://www.usdebtclock.org" target="_blank" rel="noopener">Open the ticking debt clock</a></p><small class="t" data-k="debt"></small></div>
+<div class="c"><h2>S&amp;P 500</h2><img class="map" alt="S&amp;P 500 chart" data-src="https://fred.stlouisfed.org/graph/fredgraph.png?id=SP500"></div>
+<div class="c"><h2>Fed funds rate</h2><img class="map" alt="Fed funds rate chart" data-src="https://fred.stlouisfed.org/graph/fredgraph.png?id=FEDFUNDS&cosd=2016-01-01"></div>
+<div class="c"><h2>Inflation index</h2><img class="map" alt="Consumer price index chart" data-src="https://fred.stlouisfed.org/graph/fredgraph.png?id=CPIAUCSL&cosd=2016-01-01"></div>
+<div class="c"><h2>Markets and security</h2><ul data-l="world"></ul></div>
+</section>
+<section id="local" data-t="Local"><div class="c"><h2>Canal tower, north</h2><iframe title="North camera"  data-src="https://www.youtube.com/embed/ZYKB7IqxMZ4" allowfullscreen></iframe></div>
+<div class="c"><h2>Canal tower, south</h2><iframe title="South camera"  data-src="https://www.youtube.com/embed/bUomNllBJRU" allowfullscreen></iframe></div>
+<div class="c"><h2>Sky view</h2><iframe title="Sky camera"  data-src="https://api.wetmet.net/client-content/PlayerFrame.php?CAMERA=245-05-01&CFVER=WM" allowfullscreen></iframe></div>
+<div class="c"><h2>More cameras</h2><ul data-l="cams"></ul></div>
+<div class="c"><h2>Public safety</h2><ul data-l="police"></ul><p><small>Frequencies are reference only. They need a scanner or a scanner service.</small></p></div>
+</section>
+<section id="explore" data-t="Explore"><div class="c"><h2>Surprise me</h2><button id="surprise" type="button">Open something interesting</button></div>
+<div class="c"><h2>Solar activity</h2><div id="solar">Loading…</div><small class="t" data-k="solar"></small></div>
+<div class="c"><h2>Aurora forecast</h2><img class="map" alt="NOAA aurora forecast map" data-src="https://services.swpc.noaa.gov/images/animations/ovation/north/latest.jpg"></div>
+<div class="c"><h2>Next rocket launches</h2><ul id="launch"><li><small>Loading…</small></li></ul><small class="t" data-k="launch"></small></div>
+<div class="c"><h2>Sky tools</h2><ul data-l="sky"></ul></div>
+<div class="c"><h2>Did you know</h2><ul id="dyk"><li><small>Loading…</small></li></ul><small class="t" data-k="wiki"></small></div>
+<div class="c"><h2>On this day</h2><ul id="otd"><li><small>Loading…</small></li></ul><small class="t" data-k="wiki"></small></div>
+<div id="all" class="w" style="display:contents"></div></section>
+</main>
+<script>
+const L={"News and talk": [["AP News", "apnews.com"], ["C-SPAN", "www.c-span.org"], ["AllSides", "www.allsides.com"], ["Wisconsin Emergency Management", "wem.wi.gov"], ["The Center Square", "www.thecentersquare.com"], ["Washington Examiner", "www.washingtonexaminer.com"], ["Door County Pulse", "doorcountypulse.com"], ["EWTN News", "www.ewtnnews.com"], ["Vatican News", "www.vaticannews.va/en.html"], ["Google Trends", "trends.google.com"]], "Markets and money": [["Bureau of Labor Statistics", "www.bls.gov"], ["S&P 500 chart (FRED)", "fred.stlouisfed.org/series/SP500"], ["Federal Reserve news", "www.federalreserve.gov/newsevents.htm"], ["FRED", "fred.stlouisfed.org"], ["US Debt Clock", "www.usdebtclock.org"], ["Treasury data", "fiscaldata.treasury.gov"], ["EIA energy and gas", "www.eia.gov"], ["CME FedWatch", "www.cmegroup.com/markets/interest-rates/cme-fedwatch-tool.html"]], "Military and security": [["USNI News", "news.usni.org"], ["Defense News", "www.defensenews.com"], ["Institute for the Study of War", "understandingwar.org"], ["CISA", "www.cisa.gov"]], "Flights and ships": [["Airplanes.live map", "globe.airplanes.live"], ["adsb.lol map", "adsb.lol"], ["BoatNerd Great Lakes ships", "ais.boatnerd.com"]], "Weather, water, roads": [["NWS Green Bay", "www.weather.gov/grb/"], ["Windy", "www.windy.com"], ["LightningMaps", "www.lightningmaps.org"], ["Seagull", "seagull.glos.org"], ["NOAA Marine", "www.weather.gov/grb/marine"], ["511 Wisconsin", "511wi.gov"], ["PowerOutage", "poweroutage.us"]], "Local watch": [["Maritime Museum cams", "dcmm.org/live-video-feeds/"], ["Door County scanner frequencies", "www.radioreference.com/db/browse/ctid/3066"], ["Explore.org", "explore.org"]], "Earth and disasters": [["USGS Earthquakes", "earthquake.usgs.gov"], ["Zoom Earth", "zoom.earth"], ["NASA fire map", "firms.modaps.eosdis.nasa.gov"], ["Smithsonian Volcanoes", "volcano.si.edu"], ["AirNow", "www.airnow.gov"]], "Space and sky": [["NOAA Space Weather", "www.swpc.noaa.gov"], ["Aurora Dashboard", "www.swpc.noaa.gov/communities/aurora-dashboard-experimental"], ["Space Launch Now", "spacelaunchnow.me"], ["Clear Dark Sky", "www.cleardarksky.com"], ["Stellarium", "stellarium-web.org"], ["Heavens-Above", "www.heavens-above.com"], ["NASA Picture of the Day", "apod.nasa.gov"]], "Facts and fun": [["Our World in Data", "ourworldindata.org"], ["Neal.fun", "neal.fun"], ["Radio Garden", "radio.garden"]]};
+const P={cams:[["511 Wisconsin road cameras","511wi.gov"],["Cana Island causeway","iframely.net/iKKVe6w"],["Washington Island Ferry","wisferry.com"],["Explore.org wildlife","explore.org"],["EarthCam","www.earthcam.com"]],
+sky:L["Space and sky"],world:[...L["Markets and money"],...L["Military and security"]],
+police:[["Door County Alert Center","www.co.door.wi.gov/AlertCenter.aspx"],["Door County scanner frequencies","www.radioreference.com/db/browse/ctid/3066"]]};
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const link=(u,t)=>/^https?:\/\//.test(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t);
+const list=a=>a.map(([n,u])=>`<li>${link("https://"+u,n)}</li>`).join("");
+$$("[data-l]").forEach(e=>e.innerHTML=list(P[e.dataset.l]));
+$("#all").innerHTML=Object.entries(L).map(([k,v])=>`<div class="c"><h2>${k}</h2><ul>${list(v)}</ul></div>`).join("");
+$("#surprise").onclick=()=>{const a=Object.values(L).flat();open("https://"+a[Math.floor(Math.random()*a.length)][1],"_blank","noopener")};
+$("nav").innerHTML=$$("section").map(s=>`<a href="#${s.id}">${s.dataset.t}</a>`).join("");
+const when=t=>new Date(t).toLocaleString([], {weekday:"short",hour:"numeric",minute:"2-digit"});
+const day=t=>new Date(t).toLocaleDateString([], {month:"short",day:"numeric"});
+const get=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error(r.status);return r.json()};
+const rows=(a,none)=>a.length?a.join(""):`<li><small>${none}</small></li>`;
+
+// Every feed reports here: label, source, data time, last good load.
+const H={};
+function paint(k){const h=H[k];if(!h)return;
+const label=h.ok?h.kind:"Unavailable",cls=!h.ok||h.kind==="Delayed"?"bad":h.kind==="Live"?"":"fc";
+const note=h.ok?(h.at?" · data "+when(h.at):"")+" · checked "+when(h.got):h.got?" · showing data loaded "+when(h.got):"";
+$$(`[data-k="${k}"]`).forEach(e=>e.innerHTML=`<i class="${cls}">${label}</i> · ${link(h.url,h.src)}${esc(note)}`)}
+function health(){const a=Object.values(H),bad=a.filter(h=>!h.ok);
+$("#health").innerHTML=`<li>${a.length-bad.length} of ${a.length} feeds working</li>`+bad.map(h=>`<li><small>Down: ${esc(h.src)}</small></li>`).join("")}
+async function feed(k,src,url,kind,fn,els=[]){
+try{const r=await fn()||{};H[k]={src,url,ok:true,kind:r.kind||kind,at:r.at,got:Date.now()}}
+catch(e){H[k]={src,url,ok:false,kind,got:H[k]?.got};if(!H[k].got)els.forEach(s=>$(s).innerHTML="<li><small>No data right now.</small></li>")}
+paint(k);health()}
+
+const WATCH={};
+function watch(k,html){WATCH[k]=html;$("#watch").innerHTML=["quake","flare","fire"].filter(x=>WATCH[x]).map(x=>`<li>${WATCH[x]}</li>`).join("")}
+
+const NWS="https://api.weather.gov";let POINT;
+const point=async()=>POINT||(POINT=(await get(NWS+"/points/44.834,-87.377")).properties);
+const alerts=()=>feed("alerts","National Weather Service","https://www.weather.gov/grb/","Live",async()=>{
+const a=await get(NWS+"/alerts/active?point=44.834,-87.377");$("#s1").textContent=a.features.length;$("#orb").classList.toggle("hot",a.features.length>0);
+$("#alerts").innerHTML=rows(a.features.map(f=>`<li>${esc(f.properties.headline)}</li>`),"No active weather alerts.")},["#alerts"]);
+const obs=()=>feed("obs","NWS station observation","https://www.weather.gov/grb/","Live",async()=>{
+const st=(await get((await point()).observationStations)).features[0].properties.stationIdentifier;
+const o=(await get(`${NWS}/stations/${st}/observations/latest`)).properties;
+const f=o.temperature.value,w=o.windSpeed.value,g=o.windGust.value,d=o.windDirection.value;
+const mph=v=>Math.round(v*0.621371),dir=d==null?"":["N","NE","E","SE","S","SW","W","NW"][Math.round(d/45)%8];
+const temp=f==null?"–":Math.round(f*9/5+32)+"°",wind=w==null?"–":dir+" "+mph(w);
+$("#s5").textContent=$("#now").textContent=temp;$("#s6").textContent=w==null?"–":mph(w);$("#hsky").textContent=o.textDescription||"Sturgeon Bay";$("#gust").textContent=w==null?"Wind":(!mph(w)?"Calm":dir||"Wind")+(g!=null?" · gusts "+mph(g):"");if(d!=null)$("#needle").style.transform=`rotate(${d}deg)`;
+$("#nowd").textContent=`${o.textDescription||""} · Wind ${wind} mph${g!=null?", gusts "+mph(g):""} · Station ${st}`;
+return{at:o.timestamp,kind:Date.now()-new Date(o.timestamp)>2*36e5?"Delayed":"Live"}},["#nowd"]);
+const forecast=()=>feed("forecast","National Weather Service","https://www.weather.gov/grb/","Forecast",async()=>{
+const p=await point(),[d,h]=await Promise.all([get(p.forecast),get(p.forecastHourly)]);
+$("#forecast").innerHTML=d.properties.periods.map(x=>`<li><b>${esc(x.name)}</b> ${esc(x.temperature)}° <small>${esc(x.shortForecast)}</small></li>`).join("");
+$("#hourly").innerHTML=h.properties.periods.filter(x=>new Date(x.endTime)>new Date()).slice(0,12).map(x=>`<li><b>${new Date(x.startTime).toLocaleTimeString([], {hour:"numeric"})}</b> ${esc(x.temperature)}° <small>${esc(x.windDirection)} ${esc(x.windSpeed)} · ${esc(x.shortForecast)}</small></li>`).join("");curve(h.properties.periods.filter(x=>new Date(x.endTime)>new Date()).slice(0,12))},["#forecast","#hourly","#curve"]);
+const water=()=>feed("water","NOAA station 9087072, preliminary","https://tidesandcurrents.noaa.gov/stationhome.html?id=9087072","Live",async()=>{
+const w=await get("https://api.tidesandcurrents.noaa.gov/api/prod/datagetter?station=9087072&product=water_level&datum=IGLD&range=24&units=english&time_zone=gmt&format=json");
+const v=w.data.filter(x=>x.v!=="").map(x=>+x.v),last=v.at(-1),lo=Math.min(...v),hi=Math.max(...v),span=hi-lo||1;
+const at=w.data.filter(x=>x.v!=="").at(-1).t.replace(" ","T")+"Z";
+$("#s4").textContent=last.toFixed(2);$("#water").textContent=last.toFixed(2)+" ft";const chg=last-v[0];$("#trend").textContent=`Canal ft · ${chg>=0?"▲":"▼"} ${Math.abs(chg).toFixed(2)} in 24h`;$("#fill").style.height=(20+(last-lo)/span*55)+"%";
+$("#spark").innerHTML=`<svg class="spark" viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="Water level last 24 hours"><polyline fill="none" stroke="#f2b950" stroke-width="2" points="${v.map((y,i)=>(i*300/(v.length-1||1)).toFixed(1)+","+(65-(y-lo)/span*60).toFixed(1)).join(" ")}"/></svg><small>Low ${lo.toFixed(2)} · High ${hi.toFixed(2)} · IGLD</small>`;
+return{at,kind:Date.now()-new Date(at)>36e5?"Delayed":"Live"}},["#spark"]);
+
+const US=/Alaska|California|Nevada|Hawaii|Oklahoma|Texas|Washington|Oregon|Montana|Idaho|Utah|Wyoming|Puerto Rico|, CA$|Tennessee|Missouri|New York|Arkansas|Kansas|New Mexico|Arizona|Colorado|South Carolina|Maine|Virginia|New Jersey|Illinois|Kentucky|Ohio|Alabama|Georgia|Michigan|Wisconsin|Minnesota/;
+const qrow=f=>`<li><b>M${f.properties.mag.toFixed(1)}</b> ${link(f.properties.url,f.properties.place)}<br><small>${when(f.properties.time)}</small><span class="bar" style="width:${Math.min(100,f.properties.mag*12.5)}%"></span></li>`;
+const USGS="https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/";
+let QUAKES=[],EVENTS=[];
+const quakes=()=>feed("quakes","USGS","https://earthquake.usgs.gov","Live",async()=>{
+const d=await get(USGS+"2.5_day.geojson");QUAKES=d.features;
+const us=d.features.filter(f=>US.test(f.properties.place||"")&&!/Baja California/.test(f.properties.place));
+$("#quakelist").innerHTML=rows(us.slice(0,20).map(qrow),"None in the last 24 hours.");
+const top=[...us].sort((a,b)=>b.properties.mag-a.properties.mag)[0];$("#s2").textContent=top?"M"+top.properties.mag.toFixed(1):"None";
+if(top)watch("quake",`<small>Biggest US quake today</small><br><b>M${top.properties.mag.toFixed(1)}</b> ${link(top.properties.url,top.properties.place)}`);
+draw("Quakes")},["#quakelist"]);
+const wq=()=>feed("wq","USGS","https://earthquake.usgs.gov","Live",async()=>{
+const d=await get(USGS+"4.5_day.geojson");$("#wq").innerHTML=rows(d.features.slice(0,15).map(qrow),"None today.")},["#wq"]);
+const inUS=([x,y])=>(x>-125&&x<-66&&y>24&&y<50)||(x<-130&&y>50)||(x>-161&&x<-154&&y>18&&y<23);
+const where=e=>e.geometry.at(-1)?.coordinates;
+const eurl=e=>e.sources[0]?.url||e.link;
+const eonet=()=>feed("eonet","NASA EONET","https://eonet.gsfc.nasa.gov","Delayed",async()=>{
+const E="https://eonet.gsfc.nasa.gov/api/v3/events?status=open";
+const [d,v]=await Promise.all([get(E+"&days=30"),get(E+"&category=volcanoes")]);
+EVENTS=[...d.events.filter(e=>e.categories[0]?.id!=="volcanoes"),...v.events].filter(e=>typeof where(e)?.[0]==="number");
+const age=e=>Date.now()-new Date(e.geometry.at(-1).date);
+const near=EVENTS.filter(e=>inUS(where(e))&&age(e)<30*864e5);
+$("#events").innerHTML=rows(near.slice(0,20).map(e=>`<li>${link(eurl(e),e.title)}<br><small>${esc(e.categories[0]?.title)} · reported ${day(e.geometry.at(-1).date)}</small></li>`),"Nothing open right now.");
+$("#volc").innerHTML=rows(EVENTS.filter(e=>e.categories[0]?.id==="volcanoes").slice(0,15).map(e=>`<li>${link(eurl(e),e.title)}</li>`),"None listed.");
+const fires=near.filter(e=>e.categories[0]?.id==="wildfires").length;
+if(fires)watch("fire",`<small>Open US wildfire reports</small><br><b>${fires}</b> ${link("https://firms.modaps.eosdis.nasa.gov","see the fire map")}`);
+draw("Fires");draw("Volcanoes");return{kind:"Reported"}},["#events","#volc"]);
+const solar=()=>feed("solar","NOAA Space Weather","https://www.swpc.noaa.gov","Live",async()=>{
+const S="https://services.swpc.noaa.gov/";
+const [s,f,k]=await Promise.allSettled([get(S+"products/noaa-scales.json"),get(S+"json/goes/primary/xray-flares-latest.json"),get(S+"json/planetary_k_index_1m.json")]);
+const out=[];
+if(s.value){const x=s.value["0"];out.push(`Radio blackout R${esc(x.R.Scale??0)} · Radiation S${esc(x.S.Scale??0)} · Geomagnetic G${esc(x.G.Scale??0)}`)}
+if(f.value){const m=f.value[0].max_class;out.push(`Latest flare peak: <b>${esc(m)}</b>`);watch("flare",`<small>Latest solar flare</small><br><b>${esc(m)}</b> <small>M and X are the big ones</small>`)}
+if(k.value){const x=k.value.at(-1);$("#s3").textContent=x.kp_index;$("#kparc").style.strokeDashoffset=264*(1-Math.min(9,x.kp_index)/9);out.push(`Kp index: <b>${esc(x.kp_index)}</b> <small>(higher means better aurora odds)</small>`)}
+if(!out.length)throw Error("no data");$("#solar").innerHTML=out.join("<br>")});
+let NEXT;
+function countdown(){if(!NEXT)return;let t=Math.floor((new Date(NEXT.net)-Date.now())/1000);
+if(t<0){$("#count").textContent="";$("#lname").textContent=NEXT.name+": launch time reached";return}
+const u=[[Math.floor(t/86400),"days"],[Math.floor(t/3600)%24,"hrs"],[Math.floor(t/60)%60,"min"],[t%60,"sec"]];
+$("#count").innerHTML=u.map(([n,l])=>`<div><b>${String(n).padStart(2,"0")}</b><span>${l}</span></div>`).join("");$("#lname").textContent=NEXT.name}
+setInterval(countdown,1000);
+function curve(p){if(!p.length)return;const t=p.map(x=>x.temperature),lo=Math.min(...t),r=Math.max(...t)-lo||1;
+const X=i=>15+i*(330/(p.length-1||1)),Y=v=>72-(v-lo)/r*42;
+const pts=t.map((v,i)=>X(i)+","+Y(v)).join(" ");
+$("#curve").innerHTML=`<svg class="curve" viewBox="0 0 360 100" role="img" aria-label="Temperature, next 12 hours"><defs><linearGradient id="gr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f2b950" stop-opacity=".45"/><stop offset="1" stop-color="#f2b950" stop-opacity="0"/></linearGradient></defs><polygon fill="url(#gr)" points="15,82 ${pts} ${X(p.length-1)},82"/><polyline class="ln" pathLength="1" points="${pts}"/>${p.map((x,i)=>i%2?"":`<circle cx="${X(i)}" cy="${Y(t[i])}" r="3" fill="#f2b950"/><text x="${X(i)}" y="${Y(t[i])-9}">${esc(t[i])}°</text><text class="h" x="${X(i)}" y="97">${new Date(x.startTime).toLocaleTimeString([], {hour:"numeric"})}</text>`).join("")}</svg>`}
+const launch=()=>feed("launch","The Space Devs","https://spacelaunchnow.me","Scheduled",async()=>{
+const d=await get("https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=10");
+const up=d.results.filter(x=>new Date(x.net)>new Date());NEXT=up[0];countdown();
+$("#launch").innerHTML=rows(up.map(x=>`<li>${esc(x.name)}<br><small>${day(x.net)}, ${when(x.net)} · ${esc(x.pad?.location?.name)}</small></li>`),"None listed.")},["#launch"]);
+const debt=()=>feed("debt","US Treasury","https://fiscaldata.treasury.gov","Official daily",async()=>{
+const d=await get("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=1");
+$("#debt").textContent="$"+(d.data[0].tot_pub_debt_out_amt/1e12).toFixed(3)+" trillion";$("#debtd").textContent="As of "+d.data[0].record_date});
+const wiki=()=>feed("wiki","Wikipedia","https://en.wikipedia.org","Historical",async()=>{
+const n=new Date(),p=x=>String(x).padStart(2,"0"),d=await get(`https://en.wikipedia.org/api/rest_v1/feed/featured/${n.getFullYear()}/${p(n.getMonth()+1)}/${p(n.getDate())}`);
+const text=s=>new DOMParser().parseFromString(s,"text/html").body.textContent;
+$("#dyk").innerHTML=rows((d.dyk||[]).slice(0,6).map(x=>`<li>${esc(text(x.html||x.text))}</li>`),"Nothing today.");
+$("#otd").innerHTML=rows((d.onthisday||[]).slice(0,6).map(x=>`<li><b>${esc(x.year)}</b> ${esc(x.text)}</li>`),"Nothing today.")},["#dyk","#otd"]);
+const news=()=>feed("news","Publisher RSS feeds","https://github.com","Updated",async()=>{
+const d=await get("news.json?"+Date.now());
+$$(".news").forEach(e=>e.innerHTML=rows(d.items.map(i=>`<li>${link(i.u,i.h)}<br><small>${esc(i.s)} · ${when(i.t*1000)}</small></li>`),"Nothing critical right now."));
+return{at:d.built*1000,kind:Date.now()-d.built*1000>2*36e5?"Delayed":"Updated"}},[".news"]);
+
+// Operations map. Layers load only when switched on.
+let map,G={},ON={Radar:true,Cameras:true,Quakes:true},RADAR;
+const NAMES=["Radar","Cameras","Quakes","Aircraft","Fires","Volcanoes"];
+const dot=(c,color,r,html)=>L_.circleMarker([c[1],c[0]],{radius:r,color,weight:2,fillOpacity:.45}).bindPopup(html);
+let L_;
+function draw(n){if(!map)return;const g=G[n];if(n==="Radar"||n==="Aircraft"){if(!ON[n])g.clearLayers();return}
+g.clearLayers();if(!ON[n])return;
+if(n==="Cameras")[["Canal tower cameras",[-87.3135,44.7946]],["Cana Island causeway",[-87.0479,45.0886]]].forEach(([t,c])=>dot(c,"#f2b950",9,`<a href="#local">${t}</a>`).addTo(g));
+if(n==="Quakes")QUAKES.forEach(f=>dot(f.geometry.coordinates,"#ff8a80",2+f.properties.mag*1.4,`M${f.properties.mag.toFixed(1)} ${link(f.properties.url,f.properties.place)}<br>${when(f.properties.time)}`).addTo(g));
+const id={Fires:"wildfires",Volcanoes:"volcanoes"}[n];
+if(id)EVENTS.filter(e=>e.categories[0]?.id===id).forEach(e=>dot(where(e),n==="Fires"?"#ff9f43":"#c792ea",6,`${link(eurl(e),e.title)}<br>Reported ${day(e.geometry.at(-1).date)}`).addTo(g))}
+let hmap,hradar;
+function heroMap(){if(hmap||!window.L)return;const l=window.L;
+hmap=l.map("hmap",{zoomControl:false,dragging:false,touchZoom:false,scrollWheelZoom:false,doubleClickZoom:false,boxZoom:false,keyboard:false,attributionControl:true}).setView([44.83,-87.38],8);hmap.attributionControl.setPrefix(false);
+l.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{className:"base",attribution:"© OpenStreetMap · NOAA radar"}).addTo(hmap);
+hradar=l.tileLayer.wms("https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows",{layers:"conus_bref_qcd",format:"image/png",transparent:true,opacity:.7,t:Date.now()}).addTo(hmap)}
+const stills=()=>$$("[data-cam]").forEach(i=>i.src=`https://i.ytimg.com/vi/${i.dataset.cam}/hqdefault_live.jpg?${Math.floor(Date.now()/12e4)}`);
+function radar(){G.Radar.clearLayers();if(ON.Radar)L_.tileLayer.wms("https://opengeo.ncep.noaa.gov/geoserver/conus/conus_bref_qcd/ows",{layers:"conus_bref_qcd",format:"image/png",transparent:true,opacity:.6,t:Date.now(),attribution:"Radar: NOAA"}).addTo(G.Radar)}
+async function planes(){if(!map||!ON.Aircraft||location.hash!=="#map"||document.hidden)return;
+await feed("planes","airplanes.live, non-commercial","https://airplanes.live","Live",async()=>{
+const d=await get("https://api.airplanes.live/v2/point/44.83/-87.38/150");if(!ON.Aircraft)return;G.Aircraft.clearLayers();
+d.ac.filter(a=>a.lat!=null).forEach(a=>dot([a.lon,a.lat],"#7fb0e0",4,`<b>${esc(a.flight||a.r||a.hex)}</b><br>${esc(a.t||"")} · ${esc(a.alt_baro)} ft · ${esc(Math.round(a.gs||0))} kt`).addTo(G.Aircraft))});mapStamp()}
+function mapStamp(){const e=$('[data-k="map"]');const src={Radar:"NOAA quality-controlled mosaic",Quakes:"USGS",Fires:"NASA EONET reports",Volcanoes:"NASA EONET reports",Aircraft:"airplanes.live, 150 nautical miles",Cameras:"approximate camera spots"};
+e.textContent=NAMES.filter(n=>ON[n]).map(n=>n+": "+src[n]+(H.planes&&n==="Aircraft"?(H.planes.ok?" at "+when(H.planes.got):" UNAVAILABLE"):"")).join(" · ")||"No layers on"}
+function initMap(){if(map)return map.invalidateSize();if(!window.L){$("#lmap").textContent="Map library did not load.";return}
+L_=window.L;map=L_.map("lmap").setView([44.83,-87.38],7);
+L_.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{className:"base",attribution:"© OpenStreetMap contributors"}).addTo(map);
+NAMES.forEach(n=>G[n]=L_.layerGroup().addTo(map));
+$("#layers").innerHTML=NAMES.map(n=>`<button type="button" data-n="${n}" class="${ON[n]?"on":""}">${n}</button>`).join("");
+$$("#layers button").forEach(b=>b.onclick=()=>{const n=b.dataset.n;ON[n]=!ON[n];b.classList.toggle("on",ON[n]);n==="Radar"?radar():draw(n);if(n==="Aircraft")planes();mapStamp()});
+const R=[["Door County",[44.95,-87.25],9],["Great Lakes",[45,-84],6],["US",[39,-96],4],["World",[25,-40],2]];
+$("#range").innerHTML=R.map((r,i)=>`<button type="button" data-i="${i}">${r[0]}</button>`).join("");
+$$("#range button").forEach(b=>b.onclick=()=>{const r=R[b.dataset.i];map.setView(r[1],r[2])});
+$("#fs").onclick=()=>{const f=$("#lmap").classList.toggle("full");$("#fs").classList.toggle("full",f);$("#fs").textContent=f?"Close map":"Full screen";map.invalidateSize()};
+radar();NAMES.slice(1).forEach(draw);mapStamp()}
+
+function show(){const id=$$("section").some(s=>"#"+s.id===location.hash)?location.hash.slice(1):"home";
+$$("section").forEach(s=>s.classList.toggle("on",s.id===id));document.body.dataset.tab=id;$$("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#"+id));
+$$("#"+id+" [data-src]").forEach(e=>{if(!e.getAttribute("src"))e.src=e.dataset.src});
+if(id==="map"){initMap();planes()}if(id==="home"){heroMap();hmap?.invalidateSize()}scrollTo(0,0)}
+addEventListener("hashchange",show);show();
+const tick=()=>{$("#clock").textContent=new Date().toLocaleString([], {weekday:"long",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"});countdown()};
+const every=(min,...f)=>{f.forEach(x=>x());setInterval(()=>f.forEach(x=>x()),min*6e4)};
+$(".ticks").innerHTML=[...Array(24)].map((_,i)=>`<line x1="50" y1="10" x2="50" y2="14" transform="rotate(${i*15} 50 50)"/>`).join("");
+tick();setInterval(tick,30000);
+every(5,alerts,obs,water,quakes,wq,solar);every(15,news,eonet);every(30,forecast);every(360,launch,debt,wiki);
+heroMap();stills();setInterval(stills,12e4);setInterval(()=>hradar?.setParams({t:Date.now()}),3e5);
+setInterval(planes,60000);setInterval(()=>map&&radar(),3e5);
+</script></body></html>

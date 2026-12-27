@@ -1,0 +1,1 @@
+{"name": "The Watchtower", "short_name": "Watchtower", "start_url": "./", "display": "standalone", "background_color": "#071027", "theme_color": "#071027", "icons": [{"src": "img/icon180.png", "sizes": "180x180", "type": "image/png"}, {"src": "img/icon512.png", "sizes": "512x512", "type": "image/png"}]}
