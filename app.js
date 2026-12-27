@@ -29,9 +29,9 @@ const NWS="https://api.weather.gov";let POINT;
 const point=async()=>POINT||(POINT=(await get(`${NWS}/points/${HOME}`)).properties);
 const NOW={};
 function say(){const p=[];
-if(NOW.wind!=null)p.push(NOW.wind<4?"The air is calm.":NOW.wind<13?"Light wind.":NOW.wind<25?"Breezy.":"Very windy.");
-if(NOW.pop!=null)p.push(NOW.pop<30?"Rain or snow is unlikely in the next 3 hours.":`${NOW.pop}% chance of rain or snow in the next 3 hours.`);
-if(NOW.alerts!=null)p.push(NOW.alerts?`${NOW.alerts} weather warning${NOW.alerts>1?"s":""} below.`:"No weather warnings.");
+if(NOW.wind!=null)p.push(NOW.wind<4?"Calm.":NOW.wind<13?"Light wind.":NOW.wind<25?"Breezy.":"Very windy.");
+if(NOW.pop!=null)p.push(NOW.pop<30?"Dry for 3 hours.":`${NOW.pop}% chance of rain or snow within 3 hours.`);
+if(NOW.alerts!=null)p.push(NOW.alerts?`${NOW.alerts} weather warning${NOW.alerts>1?"s":""} below.`:"No warnings.");
 if(p.length)$("#say").textContent=p.join(" ")}
 const alerts=()=>safe(async()=>{const a=(await get(`${NWS}/alerts/active?point=${HOME}`)).features;NOW.alerts=a.length;say();
 const h=a.map(f=>{const p=f.properties;return`<details class="alert"><summary><b>⚠️ ${esc(p.event)}</b> · tap for details</summary><p>${esc(p.headline)}</p><p style="margin-top:8px">${esc(p.instruction||p.description||"")}</p></details>`}).join("");
@@ -72,14 +72,14 @@ function list(el,a,hours,empty){const f=(a||[]).filter(i=>Date.now()-i.t*1000<ho
 const news=()=>safe(async()=>{const d=await get("news.json?"+Date.now());
 list("#news",d.top,48,"No major stories right now.");list("#navy",d.navy,120,"No new reports this week.");list("#faith",d.faith,72,"Nothing new today.");list("#local",d.local,168,"Nothing new from Door County.");const L0=$("#local");L0.hidden=L0.previousElementSibling.hidden=!L0.querySelector("details");
 list("#mnews",d.market,72,"No market news right now.");list("#biz",d.biz,168,"Nothing new that affects owners.");
-STORMS=d.storms||[];
+STORMS=d.storms||[];HL.sp=d.money?.stocks;drawHL();
 const M=d.money||{};$("#cards").innerHTML=["mortgage","gas","inflation"].filter(k=>M[k]&&Date.now()-new Date(M[k].date)<(k==="inflation"?80:14)*864e5).map(k=>{const m=M[k];return`<div class="card"><span>${esc(m.name)}</span><div class="big">${esc(m.value)}</div>${spark(m.hist)}<span>${esc(m.note)}</span><span>${k==="inflation"?fmt(m.date+"T12:00:00Z",{month:"long"})+" report":"As of "+md(m.date+"T12:00:00Z")}</span></div>`}).join("")},"#news");
 
 // Debt clock: official Treasury totals, ticking at the recent average pace
 let DEBT,RATE=0;
 const debt=()=>safe(async()=>{const a=(await get("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=120")).data;
 const v=x=>+x.tot_pub_debt_out_amt,t=x=>Date.parse(x.record_date+"T21:00:00Z"),n=a[0],o=a.at(-1);DEBT={v:v(n),t:t(n)};RATE=Math.max(0,(v(n)-v(o))/(t(n)-t(o)));
-$("#debtc").innerHTML=`<div class="debt" id="debtn"></div><span class="sub">Estimate, ticking at the average pace of the past six months. Last official total: $${(v(n)/1e12).toFixed(2)} trillion on ${md(n.record_date+"T12:00:00Z")}.</span>${spark(a.map(x=>v(x)/1e12).reverse())}<span class="sub">About $${(RATE*864e5/1e9).toFixed(1)} billion more each day.</span>`;done("#debtc");tickDebt()},"#debtc");
+drawHL();$("#debtc").innerHTML=`<div class="debt" id="debtn"></div><span class="sub">Estimate, ticking at the average pace of the past six months. Last official total: $${(v(n)/1e12).toFixed(2)} trillion on ${md(n.record_date+"T12:00:00Z")}.</span>${spark(a.map(x=>v(x)/1e12).reverse())}<span class="sub">About $${(RATE*864e5/1e9).toFixed(1)} billion more each day.</span>`;done("#debtc");tickDebt()},"#debtc");
 function tickDebt(){const e=$("#debtn");if(e&&DEBT)e.textContent="$"+Math.round(DEBT.v+RATE*Math.max(0,Date.now()-DEBT.t)).toLocaleString("en-US")}
 setInterval(()=>{if(location.hash==="#money"&&!document.hidden)tickDebt()},100);
 
@@ -127,17 +127,39 @@ rframes.forEach(f=>f.layer.remove());
 rframes=d.radar.past.slice(-12).map(f=>({time:f.time*1000,layer:L.tileLayer(`${d.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,attribution:"RainViewer"}).addTo(rmap)}))},null);
 setInterval(()=>{if(!rframes.length||document.hidden)return;rframes[ri%rframes.length]?.layer.setOpacity(0);ri=(ri+1)%rframes.length;const f=rframes[ri];f.layer.setOpacity(.75);$("#rtime").textContent="Radar · "+clock(f.time)},600);
 
+// ── Highlights: the most interesting facts right now ──
+var HL={};
+function drawHL(){const r=[],add=(icon,title,sub,to,tr)=>r.push(`<a class="event" href="#${to}"${tr!=null?` data-tr="${tr}"`:""}><i>${icon}</i><b>${title}</b><span>${sub}</span></a>`);
+if(HL.storm)add("🌨️",esc(HL.storm[0]),esc(HL.storm[1]),"weather");
+if(HL.quake){const p=HL.quake.properties;add("🌎",`${p.mag.toFixed(1)} earthquake`,`${esc(p.place)} · ${md(p.time)}, ${clock(p.time)}`,"track",0)}
+if(HL.fire){const p=HL.fire.properties;add("🔥",`${esc(p.IncidentName)} fire, ${esc((p.POOState||"").slice(3))}`,`${Math.round(p.IncidentSize).toLocaleString()} acres${p.PercentContained!=null?`, ${p.PercentContained}% contained`:""}`,"track",1)}
+if(HL.volc?.length)add("🌋",`${HL.volc.length} US volcano${HL.volc.length>1?"es":""} on alert`,esc(HL.volc.map(v=>v.volcano_name_appended.replace(/ Volcano$/,"")).join(", ")),"track",2);
+if(NEXT){const [rk,what]=NEXT.name.split("|").map(x=>x.trim());add("🚀",`Launch: ${esc(what||rk)}`,`${md(NEXT.net)} at ${clock(NEXT.net)} · ${esc(rk)}`,"space")}
+if(HL.sp&&Date.now()-new Date(HL.sp.date)<6*864e5)add("📈",`S&P 500: ${esc(HL.sp.value)}`,`${esc(HL.sp.note.replace(/^.*companies\. /,"").replace(/\.$/,""))} · close of ${md(HL.sp.date+"T12:00:00Z")}`,"money");
+if(DEBT)add("💵",`US debt: $${((DEBT.v+RATE*Math.max(0,Date.now()-DEBT.t))/1e12).toFixed(2)} trillion`,`About $${(RATE*864e5/1e9).toFixed(1)} billion more each day (estimate)`,"money");
+if(r.length){$("#hl").innerHTML=r.join("");done("#hl")}}
+const highlights=()=>safe(async()=>{const [q,f,v,a]=await Promise.allSettled([get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson"),
+get("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=IncidentTypeCategory%3D%27WF%27&outFields=IncidentName,IncidentSize,PercentContained,POOState,FireDiscoveryDateTime&orderByFields=FireDiscoveryDateTime%20DESC&resultRecordCount=2000&f=geojson"),
+get("https://volcanoes.usgs.gov/hans-public/api/volcano/getCapElevated"),get(`${NWS}/alerts/active?status=actual&severity=Extreme,Severe`)]);
+if(q.value)HL.quake=q.value.features.sort((x,y)=>y.properties.mag-x.properties.mag)[0];
+if(f.value)HL.fire=f.value.features.filter(x=>x.properties.IncidentSize>=100&&(x.properties.PercentContained??0)<100&&Date.now()-x.properties.FireDiscoveryDateTime<21*864e5).sort((x,y)=>y.properties.IncidentSize-x.properties.IncidentSize)[0];
+if(v.value)HL.volc=v.value;
+if(a.value){const g={};a.value.features.map(x=>x.properties).forEach(p=>{const k=KINDS.findIndex(x=>x[0].test(p.event));if(k<0)return;const o=g[p.event]||(g[p.event]={k,st:new Set()});(p.geocode?.UGC||[]).forEach(u=>STATES.has(u.slice(0,2))&&u[2]&&o.st.add(u.slice(0,2)))});
+const t=Object.entries(g).filter(x=>x[1].st.size).sort((x,y)=>x[1].k-y[1].k)[0];HL.storm=t&&[t[0],[...t[1].st].sort().slice(0,8).join(", ")]}
+drawHL()},null);
+$("#hl").onclick=e=>{const a=e.target.closest("[data-tr]");if(a)TR=+a.dataset.tr};
+
 // ── Trackers: add a line to add a button ──
 const USMAP=WINDY("radar",3).replace("lat=44.8&lon=-87.4","lat=39&lon=-95");
 const TRACKERS=[
-["🌎","Earthquakes","quakes","Bigger dot, stronger quake. Past week."],
-["🔥","Wildfires","fires","US fires from the national fire center. Bigger dot, bigger fire."],
-["🌋","Volcanoes","volcanoes","US volcanoes on alert, plus recent activity worldwide."],
-["🌀","Storms","storms","Radar, with official US storm warnings below."],
-["💻","Cyber attacks","https://livethreatmap.radware.com/","Attacks as one security firm sees them. Decline the cookie box."],
-["☄️","Asteroids","https://eyes.nasa.gov/apps/asteroids/#/watch","NASA: the next five space rocks to pass Earth."],
-["🌫️","Smoke and air",WINDY("pm2p5",3).replace("lat=44.8&lon=-87.4","lat=45&lon=-95"),"Fine particles in the air. Orange and red are unhealthy."],
-["🌬️","Wind globe","https://earth.nullschool.net/#current/wind/surface/level/orthographic=-87,44,500","The whole planet's wind, moving. Drag to spin it."]];
+["🌎","Earthquakes","quakes","Past week. Bigger means stronger."],
+["🔥","Wildfires","fires","US fires. Bigger means larger."],
+["🌋","Volcanoes","volcanoes","US alerts and recent world activity."],
+["🌀","Storms","storms","Radar and official warnings."],
+["💻","Cyber attacks","https://livethreatmap.radware.com/","One security firm's view. Decline the cookie box."],
+["☄️","Asteroids","https://eyes.nasa.gov/apps/asteroids/#/watch","NASA: next five close passes."],
+["🌫️","Smoke and air",WINDY("pm2p5",3).replace("lat=44.8&lon=-87.4","lat=45&lon=-95"),"Orange and red: unhealthy air."],
+["🌬️","Wind globe","https://earth.nullschool.net/#current/wind/surface/level/orthographic=-87,44,500","Live global wind. Drag to spin."]];
 let TR=0,tmap,tdots,trSeq=0;
 const row=(t,sub)=>`<div class="event">${t}<span>${sub}</span></div>`;
 const dot=(ll,size,color,html)=>L.marker(ll,{icon:L.divIcon({className:"",iconSize:[size,size],html:`<div class="pulse" style="width:${size}px;height:${size}px;--c:${color}"></div>`})}).bindPopup(html).addTo(tdots);
@@ -169,7 +191,7 @@ function tickLaunch(){const e=$("#cd");if(!NEXT||!e)return;const t=Math.max(0,Ma
 e.textContent=t?`${Math.floor(t/86400)}d ${Math.floor(t/3600)%24}h ${Math.floor(t/60)%60}m ${t%60}s`:"Liftoff time"}
 const WHY={"Communications":"More internet and phone coverage from space, including rural areas.","Earth Science":"Better data on weather, land and water.","Government/Top Secret":"A government mission. Details are not public.","Navigation":"Keeps GPS-style maps and timing accurate.","Resupply":"Carries food and gear to people living in space.","Human Exploration":"People are on board.","Planetary Science":"A trip to study another world.","Astrophysics":"A telescope or probe to study deep space.","Lunar Exploration":"Part of the race back to the Moon.","Test Flight":"A test of a new rocket or system. Failure is possible."};
 const launch=()=>safe(async()=>{const d=await get("https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=10");
-const up=d.results.filter(x=>new Date(x.net)>new Date()).slice(0,3);if(!up.length)throw Error("none");NEXT=up[0];
+const up=d.results.filter(x=>new Date(x.net)>new Date()).slice(0,3);if(!up.length)throw Error("none");NEXT=up[0];drawHL();
 $("#launch").innerHTML=up.map((x,i)=>{const [rocket,what]=x.name.split("|").map(s=>s.trim()),m=x.mission||{},about=(m.description||"").match(/[^.]+\.(\s|$)/g)?.slice(0,2).join("")||m.description||"";
 return`<div class="launch">${i?"":'<div class="big" id="cd"></div>'}<b>${esc(what||rocket)}</b><div class="sub" style="margin:0">${esc(rocket)} · ${md(x.net)} at ${clock(x.net)} · ${esc(x.pad?.location?.name)}</div>${about?`<p>${esc(about)}</p>`:""}${WHY[m.type]?`<p class="why">Why it matters: ${WHY[m.type]}</p>`:""}</div>`}).join("");done("#launch");tickLaunch()},"#launch");
 const otd=()=>safe(async()=>{const n=fmt(Date.now(),{month:"2-digit",day:"2-digit"}).split("/");const d=await get(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/${n[0]}/${n[1]}`);
@@ -243,6 +265,6 @@ const tick=()=>$("#clock").textContent=fmt(Date.now(),{weekday:"long",month:"sho
 const every=(min,...f)=>{f.forEach(x=>x());setInterval(()=>document.hidden||f.forEach(x=>x()),min*6e4)};
 tick();setInterval(tick,15000);setInterval(tickLaunch,1000);
 setInterval(pictures,3e5);
-every(5,alerts,obs,water,space,radar);every(15,news);every(30,forecast,sun,debt);every(360,launch,otd);
+every(5,alerts,obs,water,space,radar);every(15,news,highlights);every(30,forecast,sun,debt);every(360,launch,otd);
 setInterval(()=>{if(!document.hidden&&location.hash==="#weather")storms()},6e5);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){alerts();obs();news()}});

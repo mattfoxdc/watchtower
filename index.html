@@ -106,6 +106,7 @@ body.watching{overflow:hidden}body.watching nav{display:none}
 .duo .view>img{width:100%;display:block}
 .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0 10px}
 .grid button{border-radius:16px;padding:10px 2px;font-size:12px;line-height:1.2}.grid button i{display:block;font-style:normal;font-size:24px;margin-bottom:4px}
+a.event{display:block;color:inherit;text-decoration:none}a.event i{font-style:normal;margin-right:8px}
 </style></head><body><main>
 <header><img src="img/logo.jpg" alt="The Watchtower logo"><h1>THE WATCHTOWER</h1><button id="share">Share</button></header>
 <p id="clock">Door County, Wisconsin</p>
@@ -113,16 +114,17 @@ body.watching{overflow:hidden}body.watching nav{display:none}
 <section id="home">
 <div class="card herocard"><div id="herocam"></div><div class="heroinfo"><div class="t" id="temp">–</div><div id="sky" class="sub" style="margin:0">Sturgeon Bay</div><div class="ic" id="ic">🗼</div></div><p class="say" id="say">Checking conditions…</p></div>
 <div id="alerts"></div>
+<h2>Highlights</h2><div class="card" id="hl"><div class="pad">Loading…</div></div>
 <div class="facts" style="margin-top:10px">
 <div class="card fact"><i>💨</i><b id="fwind">Wind</b><span id="fwinds">Checking…</span></div>
 <div class="card fact"><i>🌊</i><b id="fwater">Water level</b><span id="fwaters">Checking…</span></div>
 <div class="card fact"><i>🌅</i><b id="fsun">Sun</b><span id="fsuns">Checking…</span></div>
 <div class="card fact"><i>🌌</i><b id="faur">Northern lights</b><span id="faurs">Checking…</span></div></div>
-<h2>Radar, moving</h2><p class="sub">The last two hours on repeat. Color is rain or snow. No color means dry.</p>
+<h2>Radar</h2><p class="sub">Past two hours. Color means rain or snow.</p>
 <div class="card rel"><div class="view" data-tap data-title="Radar"><span class="rstamp" id="rtime">Loading radar…</span><div id="radar" class="map"></div></div></div>
 <h2>Catholic news</h2><div class="card" id="faith"><div class="pad">Loading…</div></div>
 <h2>Door County</h2><div class="card" id="local"></div>
-<h2>What you need to know today</h2><p class="sub">The stories the most newsrooms are covering.</p>
+<h2>Top stories</h2>
 <div class="card" id="news"></div>
 <h2>Military</h2><div class="card" id="navy"></div>
 <h2>On this day</h2><div class="card" id="otd"><div class="pad">Loading…</div></div>
@@ -138,29 +140,29 @@ body.watching{overflow:hidden}body.watching nav{display:none}
 <div class="grid" id="tbtns"></div>
 <p class="sub" id="tnote"></p>
 <div class="card"><div class="view" data-tap id="tview" data-title="Tracker"><div id="tmap" class="map"></div><iframe class="frame" id="tframe" title="Live tracker" hidden></iframe></div><div id="tlist"></div></div>
-<h2>Planes <span class="live">LIVE</span></h2><p class="sub">Each icon is a real aircraft. Tap one for details.</p>
+<h2>Planes <span class="live">LIVE</span></h2>
 <div class="chips" data-for="planes"></div><div class="card"><div class="view" data-tap data-title="Planes"><iframe class="frame" id="planes" title="Live flight map"></iframe><div class="map" id="milmap" hidden></div></div></div>
 <p class="stamp" id="planesnote"></p>
-<h2>Ships <span class="live">LIVE</span></h2><p class="sub">Each shape is a real ship. Tap one for its name and where it is headed.</p>
+<h2>Ships <span class="live">LIVE</span></h2>
 <div class="chips" data-for="ships"></div><div class="card"><div class="view" data-tap data-title="Ships"><iframe class="frame night" id="ships" title="Live ship map"></iframe></div></div>
 <p class="stamp" id="shipsnote"></p>
 </section>
 
 <section id="weather">
-<h2>Live weather map</h2><p class="sub">Press ▶ on a map to run it forward.</p>
+<h2>Live weather map</h2>
 <div class="chips" data-for="wx"></div><div class="card"><div class="view" data-tap data-title="Weather map"><iframe class="frame" id="wx" title="Live weather map"></iframe></div></div>
 <p class="stamp" id="wxnote"></p>
 <div id="alerts2"></div>
-<h2>Big storms across the US</h2><p class="sub">Official warnings and watches in effect now.</p>
+<h2>Big storms across the US</h2>
 <div class="card"><div class="view" data-tap data-title="US radar"><iframe class="frame" id="uswx" title="US weather radar"></iframe></div><div id="storms"><div class="pad">Checking…</div></div></div>
 <h2>Today's national forecast</h2><p class="sub">H is calm high pressure. L brings storms.</p><div class="card"><div class="view" data-tap data-title="National forecast"><img class="full" id="wpc" alt="NOAA national forecast map"></div></div>
 <h2>Next 12 hours</h2><p class="sub">The % is the chance of rain or snow.</p><div class="card strip" id="hours"></div>
 <h2>Next 7 days</h2><div class="card" id="days"></div>
-<h2>Northern lights</h2><p class="sub">Green shows where they are likely in the next hour.</p><div class="card"><div class="view" data-tap data-title="Northern lights"><div id="aurmap" class="map"></div></div></div>
+<h2>Northern lights</h2><p class="sub">Green: likely in the next hour.</p><div class="card"><div class="view" data-tap data-title="Northern lights"><div id="aurmap" class="map"></div></div></div>
 </section>
 
 <section id="money">
-<h2>US markets <span class="live">LIVE</span></h2><p class="sub">Tap a market to chart it. Green is up, red is down.</p>
+<h2>US markets <span class="live">LIVE</span></h2>
 <div class="card"><iframe id="market" title="US markets from TradingView"></iframe></div>
 <h2>US debt clock</h2><div class="card pad" id="debtc"><div class="big">Loading…</div></div>
 <h2>Cost of living</h2><div class="money" id="cards"></div>
@@ -170,9 +172,9 @@ body.watching{overflow:hidden}body.watching nav{display:none}
 
 <section id="space">
 <h2>Night sky over Door County</h2><div class="card"><div class="view" data-tap data-title="Night sky"><iframe class="frame" id="stars" title="Night sky map from Stellarium" data-src="https://stellarium-web.org/"></iframe></div></div>
-<h2>SpaceX satellites <span class="live">LIVE</span></h2><p class="sub">Each dot is a Starlink internet satellite.</p>
+<h2>SpaceX satellites <span class="live">LIVE</span></h2><p class="sub">Starlink internet satellites.</p>
 <div class="card"><div class="view" data-tap data-title="Starlink satellites"><div id="slmap" class="map"></div></div><div class="pad" id="sltext">Loading satellites…</div></div>
-<h2>Space station <span class="live">LIVE</span></h2><p class="sub">People live on board.</p><div class="card"><div class="view" data-tap data-title="Space station"><div id="issmap"></div></div><div class="pad" id="isstext">Finding it…</div></div>
+<h2>Space station <span class="live">LIVE</span></h2><div class="card"><div class="view" data-tap data-title="Space station"><div id="issmap"></div></div><div class="pad" id="isstext">Finding it…</div></div>
 <h2>Upcoming rocket launches</h2><div class="card" id="launch"><div class="pad">Loading…</div></div>
 <h2>Sun and Earth</h2><div class="duo">
 <div class="card"><div class="view" data-tap data-title="The sun"><img id="sun" alt="The sun, latest NASA picture"></div><div><b>The sun today</b><span id="flare">NASA picture.</span></div></div>
@@ -184,4 +186,4 @@ body.watching{overflow:hidden}body.watching nav{display:none}
 <nav><a href="#home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</a><a href="#cams"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Cameras</a><a href="#track"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l7-6"/></svg>Track</a><a href="#weather"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 010-9 6 6 0 0111.5 1.5A3.8 3.8 0 0118 18z"/></svg>Weather</a><a href="#money"><svg viewBox="0 0 24 24"><path d="M12 3v18M16 7.5c-1-1.3-2.4-2-4-2-2.2 0-4 1.3-4 3.2 0 4.3 8 2.3 8 6.6 0 1.9-1.8 3.2-4 3.2-1.8 0-3.300-.8-4.300-2.2"/></svg>Money</a><a href="#space"><svg viewBox="0 0 24 24"><path d="M12 3l2.4 6 6.600.5-5 4.300 1.6 6.400L12 16.800 6.400 20.200 8 13.800 3 9.500 9.600 9z"/></svg>Space</a></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/satellite.js/5.0.0/satellite.min.js"></script>
-<script src="app.js?v=11"></script></body></html>
+<script src="app.js?v=12"></script></body></html>
