@@ -90,11 +90,11 @@ const MARKET="https://s.tradingview.com/embed-widget/market-overview/?locale=en#
 let STORMS=[];
 const KINDS=[[/Hurricane|Typhoon/,"🌀"],[/Tropical Storm|Storm Surge/,"🌀"],[/Tornado/,"🌪️"],[/Blizzard/,"❄️"],[/Ice Storm/,"🧊"],[/Winter Storm/,"🌨️"],[/Extreme (Cold|Heat)/,"🌡️"],[/Severe Thunderstorm/,"⛈️"],[/Flash Flood/,"🌊"],[/High Wind/,"💨"],[/^Flood Warning/,"🌊"]];
 const STATES=new Set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC PR".split(" "));
-const storms=()=>safe(async()=>{const a=(await get(`${NWS}/alerts/active?status=actual&severity=Extreme,Severe`)).features.map(f=>f.properties);const g={};
+const storms=(el="#storms")=>safe(async()=>{const a=(await get(`${NWS}/alerts/active?status=actual&severity=Extreme,Severe`)).features.map(f=>f.properties);const g={};
 a.forEach(p=>{const k=KINDS.findIndex(x=>x[0].test(p.event));if(k<0)return;const o=g[p.event]||(g[p.event]={k,n:0,st:new Set(),p});o.n++;(p.geocode?.UGC||[]).forEach(u=>STATES.has(u.slice(0,2))&&u[2]&&o.st.add(u.slice(0,2)))});
 const named=STORMS.map(s=>`<div class="event">🌀 <b>${esc(s.name)}</b><span>${esc(s.kind)}, winds ${esc(s.wind)} mph</span></div>`).join("");
 const rows=Object.entries(g).filter(x=>x[1].st.size).sort((x,y)=>x[1].k-y[1].k).slice(0,7).map(([e,o])=>`<details class="news"><summary>${KINDS[o.k][1]} ${esc(e)}: ${[...o.st].sort().slice(0,8).join(", ")}${o.st.size>8?" +"+(o.st.size-8):""}</summary><div>${esc(o.p.headline)}<small>${o.n} alert${o.n>1?"s":""} of this kind. One example shown.</small>${esc((o.p.description||"").slice(0,400))}…</div></details>`).join("");
-$("#storms").innerHTML=named+rows||`<div class="pad">No major storm warnings in the US right now.</div>`;done("#storms")},"#storms");
+if(el==="#tlist"&&TRACKERS[TR][2]!=="storms")return;$(el).innerHTML=named+rows||`<div class="pad">No major storm warnings in the US right now.</div>`;done(el)},el);
 
 // SpaceX Starlink satellites, positions worked out on this phone from CelesTrak orbit data
 let SATS=[],slmap,slcv,slTimer,slAt=0;
@@ -127,26 +127,42 @@ rframes.forEach(f=>f.layer.remove());
 rframes=d.radar.past.slice(-12).map(f=>({time:f.time*1000,layer:L.tileLayer(`${d.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,attribution:"RainViewer"}).addTo(rmap)}))},null);
 setInterval(()=>{if(!rframes.length||document.hidden)return;rframes[ri%rframes.length]?.layer.setOpacity(0);ri=(ri+1)%rframes.length;const f=rframes[ri];f.layer.setOpacity(.75);$("#rtime").textContent="Radar · "+clock(f.time)},600);
 
-let evmap,evdots,EV=[];
-function drawEvents(){if(!evmap)return;evdots.clearLayers();EV.forEach(e=>L.marker(e.ll,{icon:L.divIcon({className:"",iconSize:[e.s,e.s],html:`<div class="pulse" style="width:${e.s}px;height:${e.s}px;--c:${e.c}"></div>`})}).bindPopup(e.html).addTo(evdots))}
-const events=()=>safe(async()=>{const U="https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/";
-const [q,w,v]=await Promise.allSettled([get(U+"2.5_day.geojson"),get("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=wildfires&days=7"),get("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=volcanoes&days=14")]);
-const US=/Alaska|California|Nevada|Hawaii|Oklahoma|Texas|Washington|Oregon|Montana|Idaho|Utah|Wyoming|Puerto Rico|, CA$|Tennessee|Missouri|New York|Arkansas|Kansas|New Mexico|Arizona|Colorado|South Carolina|Illinois|Kentucky|Ohio|Michigan|Wisconsin|Minnesota/;
-const ev=(i,t,sub,u)=>`<div class="event">${i} ${ext(u,esc(t))}<span>${esc(sub)}</span></div>`;
-const out=[];EV=[];
-if(q.value)q.value.features.filter(f=>f.properties.mag>=4).forEach(f=>EV.push({ll:[f.geometry.coordinates[1],f.geometry.coordinates[0]],s:Math.round(f.properties.mag*2.4),c:"#ff6b5e",html:`Earthquake ${f.properties.mag.toFixed(1)}<br>${esc(f.properties.place)}<br>${md(f.properties.time)}`}));
-const pin=(e,c)=>{const g=e.geometry.at(-1),x=g?.coordinates;if(x&&typeof x[0]==="number")EV.push({ll:[x[1],x[0]],s:12,c,html:`${esc(e.title)}<br>${md(g.date)}`})};
-if(w.value)w.value.events.filter(e=>!/prescribed/i.test(e.title)).forEach(e=>pin(e,"#ff9f43"));
-if(v.value)v.value.events.forEach(e=>pin(e,"#c792ea"));
-drawEvents();
-if(q.value){const big=q.value.features.filter(f=>{const p=f.properties.place||"",m=f.properties.mag;return m>=5.5||(m>=4&&US.test(p)&&!/Baja/.test(p))}).sort((a,b)=>b.properties.mag-a.properties.mag).slice(0,4);
-out.push(...big.map(f=>ev("🌎",`Earthquake: ${f.properties.place}`,`Strength ${f.properties.mag.toFixed(1)} (${f.properties.mag>=6?"strong, can do serious damage":f.properties.mag>=5?"moderate, can damage weak buildings":"light, usually little damage"}) · ${md(f.properties.time)}`,f.properties.url)));
-if(!big.length)out.push(`<div class="event">🌎 No strong earthquakes in the last 24 hours.</div>`)}
-const link=e=>e.sources?.[0]?.url||e.link;
-if(w.value){const f=w.value.events.filter(e=>!/prescribed/i.test(e.title)&&Date.now()-new Date(e.geometry.at(-1).date)<7*864e5).slice(0,3);
-out.push(...f.map(e=>ev("🔥",e.title,"Wildfire reported "+md(e.geometry.at(-1).date),link(e))));if(!f.length)out.push(`<div class="event">🔥 No new wildfires reported this week.</div>`)}
-if(v.value){const f=v.value.events.slice(0,3);out.push(...f.map(e=>ev("🌋",e.title,"Volcano activity, updated "+md(e.geometry.at(-1).date),link(e))));if(!f.length)out.push(`<div class="event">🌋 No new volcano reports in two weeks.</div>`)}
-if(!out.length)throw Error("none");$("#events").innerHTML=out.join("");done("#events")},"#events");
+// ── Trackers: add a line to add a button ──
+const USMAP=WINDY("radar",3).replace("lat=44.8&lon=-87.4","lat=39&lon=-95");
+const TRACKERS=[
+["🌎","Earthquakes","quakes","Bigger dot, stronger quake. Past week."],
+["🔥","Wildfires","fires","US fires from the national fire center. Bigger dot, bigger fire."],
+["🌋","Volcanoes","volcanoes","US volcanoes on alert, plus recent activity worldwide."],
+["🌀","Storms","storms","Radar, with official US storm warnings below."],
+["💻","Cyber attacks","https://livethreatmap.radware.com/","Attacks as one security firm sees them. Decline the cookie box."],
+["☄️","Asteroids","https://eyes.nasa.gov/apps/asteroids/#/watch","NASA: the next five space rocks to pass Earth."],
+["🌫️","Smoke and air",WINDY("pm2p5",3).replace("lat=44.8&lon=-87.4","lat=45&lon=-95"),"Fine particles in the air. Orange and red are unhealthy."],
+["🌬️","Wind globe","https://earth.nullschool.net/#current/wind/surface/level/orthographic=-87,44,500","The whole planet's wind, moving. Drag to spin it."]];
+let TR=0,tmap,tdots,trSeq=0;
+const row=(t,sub)=>`<div class="event">${t}<span>${sub}</span></div>`;
+const dot=(ll,size,color,html)=>L.marker(ll,{icon:L.divIcon({className:"",iconSize:[size,size],html:`<div class="pulse" style="width:${size}px;height:${size}px;--c:${color}"></div>`})}).bindPopup(html).addTo(tdots);
+const DRAW={
+async quakes(){const f=(await get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson")).features.filter(x=>x.properties.mag>=4.5);return{view:[[25,-60],1],
+dots:f.map(x=>[[x.geometry.coordinates[1],x.geometry.coordinates[0]],Math.round((x.properties.mag-3)*5),"#ff6b5e",`Strength ${x.properties.mag.toFixed(1)}<br>${esc(x.properties.place)}<br>${md(x.properties.time)}`]),
+list:f.sort((a,b)=>b.properties.mag-a.properties.mag).slice(0,5).map(x=>row(`<b>${x.properties.mag.toFixed(1)}</b> · ${esc(x.properties.place)}`,`${md(x.properties.time)} · ${x.properties.mag>=7?"major":x.properties.mag>=6?"strong":"moderate"}`))}},
+async fires(){const d=await get("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=IncidentTypeCategory%3D%27WF%27&outFields=IncidentName,IncidentSize,PercentContained,POOState,FireDiscoveryDateTime&orderByFields=FireDiscoveryDateTime%20DESC&resultRecordCount=2000&f=geojson");
+const f=d.features.filter(x=>x.geometry&&x.properties.IncidentSize>=10&&Date.now()-x.properties.FireDiscoveryDateTime<21*864e5);const info=p=>`${Math.round(p.IncidentSize).toLocaleString()} acres${p.PercentContained!=null?`, ${p.PercentContained}% contained`:""} · ${esc((p.POOState||"").slice(3))} · started ${md(p.FireDiscoveryDateTime)}`;
+return{view:[[38,-96],3],dots:f.map(x=>[[x.geometry.coordinates[1],x.geometry.coordinates[0]],Math.min(30,10+Math.sqrt(x.properties.IncidentSize)/4),"#ff9f43",`<b>${esc(x.properties.IncidentName)} fire</b><br>${info(x.properties)}`]),
+list:f.sort((a,b)=>b.properties.IncidentSize-a.properties.IncidentSize).slice(0,5).map(x=>row(`<b>${esc(x.properties.IncidentName)}</b>`,info(x.properties))),empty:"No US fires over 10 acres started in the past three weeks."}},
+async volcanoes(){const [u,e]=await Promise.allSettled([get("https://volcanoes.usgs.gov/hans-public/api/volcano/getCapElevated"),get("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=volcanoes&days=30")]);if(!u.value&&!e.value)throw Error("none");
+const dots=[],list=[];(u.value||[]).forEach(v=>{const c=v.color_code==="RED"?"#ff6b5e":v.color_code==="ORANGE"?"#ff9f43":"#e9e95a",lv={WARNING:"Warning: eruption under way or coming",WATCH:"Watch: elevated unrest or a small eruption",ADVISORY:"Advisory: restless"}[v.alert_level]||v.alert_level;
+dots.push([[v.latitude,v.longitude],14,c,`<b>${esc(v.volcano_name_appended)}</b><br>${esc(lv)}`]);list.push(row(`<b>${esc(v.volcano_name_appended)}</b>`,esc(lv)))});
+(e.value?.events||[]).forEach(v=>{const g=v.geometry.at(-1);if(!g||Date.now()-new Date(g.date)>21*864e5)return;dots.push([[g.coordinates[1],g.coordinates[0]],12,"#c792ea",`${esc(v.title)}<br>${md(g.date)}`]);list.push(row(`<b>${esc(v.title)}</b>`,"Activity reported "+md(g.date)))});
+return{view:[[30,-120],1],dots,list:list.slice(0,6),empty:"No volcano alerts right now."}}};
+async function tracker(i){TR=i;const seq=++trSeq,[,name,kind,note]=TRACKERS[i],web=kind.startsWith("http"),radar=kind==="storms",f=$("#tframe"),m=$("#tmap"),list=$("#tlist");
+$$("#tbtns button").forEach((b,j)=>b.classList.toggle("on",i===j));$("#tnote").textContent=note;$("#tview").dataset.title=name;
+f.hidden=!(web||radar);m.hidden=web||radar;list.innerHTML="";delete list.dataset.ok;
+if(web||radar){const src=radar?USMAP:kind;if(f.getAttribute("src")!==src)f.src=src;if(radar)storms("#tlist");return}
+if(!window.L)return;if(!tmap){tmap=dark("tmap",[25,-60],1);tdots=L.layerGroup().addTo(tmap)}tmap.invalidateSize();tdots.clearLayers();list.innerHTML=row("Loading…","");
+try{const r=await DRAW[kind]();if(seq!==trSeq)return;tmap.setView(...r.view);tdots.clearLayers();r.dots.forEach(d=>dot(...d));list.innerHTML=r.list.join("")||row(r.empty||"Nothing to report.","")}
+catch(e){console.warn(e);if(seq===trSeq)list.innerHTML=row("Not available right now.","Tap the button to try again.")}}
+$("#tbtns").innerHTML=TRACKERS.map((t,i)=>`<button type="button" data-i="${i}"><i>${t[0]}</i>${t[1]}</button>`).join("");
+$("#tbtns").onclick=e=>{const b=e.target.closest("button");if(b)tracker(+b.dataset.i)};
 
 let NEXT;
 function tickLaunch(){const e=$("#cd");if(!NEXT||!e)return;const t=Math.max(0,Math.floor((new Date(NEXT.net)-Date.now())/1000));
@@ -218,7 +234,7 @@ $$("section").forEach(s=>s.classList.toggle("on",s.id===id));$$("nav a").forEach
 scrollTo(0,0);clearInterval(issTimer);clearInterval(slT);
 const load=(el,src)=>{const f=$(el);if(!f.getAttribute("src"))f.src=src};
 if(id==="home")setTimeout(()=>rmap?.invalidateSize(),50);
-if(id==="track"){pick("ships",PICK.ships);pick("planes",PICK.planes);if(!evmap&&window.L){evmap=dark("evmap",[25,-40],1);evdots=L.layerGroup().addTo(evmap);drawEvents()}evmap?.invalidateSize()}
+if(id==="track"){pick("ships",PICK.ships);pick("planes",PICK.planes);tracker(TR)}
 if(id==="weather"){pick("wx",PICK.wx);load("#uswx",WINDY("radar",3).replace("lat=44.8&lon=-87.4","lat=39&lon=-95"));storms();pictures()}
 if(id==="money"){load("#market",MARKET);tickDebt()}
 if(id==="space"){load("#stars",$("#stars").dataset.src);pictures();iss().then(()=>issMap?.invalidateSize());issTimer=setInterval(()=>document.hidden||iss(),5000);starlink();slT=setInterval(()=>document.hidden||drawSats(),3000);aurora()}}
@@ -227,6 +243,6 @@ const tick=()=>$("#clock").textContent=fmt(Date.now(),{weekday:"long",month:"sho
 const every=(min,...f)=>{f.forEach(x=>x());setInterval(()=>document.hidden||f.forEach(x=>x()),min*6e4)};
 tick();setInterval(tick,15000);setInterval(tickLaunch,1000);
 setInterval(pictures,3e5);
-every(5,alerts,obs,water,space,radar);every(15,news,events);every(30,forecast,sun,debt);every(360,launch,otd);
+every(5,alerts,obs,water,space,radar);every(15,news);every(30,forecast,sun,debt);every(360,launch,otd);
 setInterval(()=>{if(!document.hidden&&location.hash==="#weather")storms()},6e5);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){alerts();obs();news()}});
