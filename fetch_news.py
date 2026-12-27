@@ -1,4 +1,4 @@
-import json, re, time, urllib.request, email.utils, xml.etree.ElementTree as ET
+import html, json, re, time, datetime, urllib.request, email.utils, xml.etree.ElementTree as ET
 FEEDS = [
  ("The Hill, center","https://thehill.com/news/feed/"),
  ("NewsNation, center","https://www.newsnationnow.com/feed/"),
@@ -14,11 +14,20 @@ FEEDS = [
 CRITICAL = r"\b(declares? war|act of war|invasion|invades?|airstrikes?|missiles?|nuclear|terror\w*|mass shooting|shooting|assassinat\w*|killed|dead|dies|explosion|hijack\w*|cyberattack|blackout|outage|evacuat\w*|emergency|tornado|hurricane|earthquake|tsunami|eruption|wildfire|blizzard|outbreak|recall|plane crash|train derail\w*|shutdown|rate (cut|hike)|market (crash|plunge)|stocks? (plunge|sink|tumble)|supreme court (rules|strikes|upholds)|conclave|encyclical|missing)\b"
 SKIP = r"/opinion|/op-ed|/commentary|/editorial|/sports|/entertainment"
 LOCAL_SKIP = r"\b(review|recipe|concert|festival|years ago|history|obituar\w*)\b"
+def fetch(url):
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (news reader)"})
+    return urllib.request.urlopen(req, timeout=30).read()
+def summary(raw):  # short publisher summary only, never the full article
+    t = html.unescape(re.sub(r"<[^>]+>", " ", html.unescape(raw or "")))
+    t = re.sub(r"The post .*? appeared first.*$", "", " ".join(t.split()))
+    if len(t) <= 220: return t
+    cut = t[:220]
+    end = cut.rfind(". ")
+    return cut[:end+1] if end > 80 else cut.rsplit(" ", 1)[0] + "…"
 items, seen = [], set()
 for s, url in FEEDS:
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (news reader)"})
-        root = ET.fromstring(urllib.request.urlopen(req, timeout=30).read())
+        root = ET.fromstring(fetch(url))
         n = 0
         for it in root.findall(".//item"):
             h, u = it.findtext("title").strip(), it.findtext("link").strip()
@@ -26,7 +35,7 @@ for s, url in FEEDS:
             if time.time() - t > 36*3600 or re.search(SKIP, u) or re.search(LOCAL_SKIP, h, re.I): continue
             pat = CRITICAL + (r"|\b(fire|crash)\b" if s == "Door County Pulse" else "")
             if h.endswith("?") or not re.search(pat, h, re.I) or h.lower() in seen: continue
-            seen.add(h.lower()); items.append({"s": s, "h": h, "u": u, "t": int(t)}); n += 1
+            seen.add(h.lower()); items.append({"s": s, "h": h, "u": u, "t": int(t), "d": summary(it.findtext("description"))}); n += 1
             if n == 2: break
         print("ok", s, n)
     except Exception as e:
@@ -37,4 +46,45 @@ kept = []
 for i in items:  # drop near-duplicate headlines about the same event
     if not any(len(words(i["h"]) & words(k["h"])) >= 0.5 * max(1, min(len(words(i["h"])), len(words(k["h"])))) for k in kept):
         kept.append(i)
-json.dump({"built": int(time.time()), "items": kept[:8]}, open("news.json", "w"))
+try: old = json.load(open("news.json"))
+except Exception: old = {}
+
+navy = old.get("navy", [])
+try:
+    root = ET.fromstring(fetch("https://news.usni.org/feed"))
+    navy = [{"h": it.findtext("title").strip(), "u": it.findtext("link").strip(),
+             "t": int(email.utils.parsedate_to_datetime(it.findtext("pubDate")).timestamp()),
+             "d": summary(it.findtext("description"))} for it in root.findall(".//item")[:4]]
+except Exception as e:
+    print("FAILED navy", e)
+
+def fred(series, days):
+    start = datetime.date.today() - datetime.timedelta(days=days)
+    # FRED stalls on custom user agents, so send the default one
+    text = urllib.request.urlopen(f"https://fred.stlouisfed.org/graph/fredgraph.csv?id={series}&cosd={start}", timeout=30).read().decode()
+    rows = [l.split(",") for l in text.strip().splitlines()[1:]]
+    return [(d, float(v)) for d, v in rows if v not in ("", ".")]
+def moved(x): return "Up" if x > 0 else "Down"
+def money_card(key):
+    if key == "stocks":
+        r = fred("SP500", 20); (d, v), p = r[-1], r[-2][1]
+        x = (v/p - 1) * 100
+        return {"name": "Stock market", "value": f"{v:,.0f}", "note": f"S&P 500, the 500 biggest US companies. {moved(x)} {abs(x):.1f}% from the day before.", "date": d}
+    if key == "mortgage":
+        r = fred("MORTGAGE30US", 40); (d, v), p = r[-1], r[-2][1]
+        note = "Same as last week." if v == p else f"{moved(v-p)} {abs(v-p):.2f} from last week."
+        return {"name": "Home loan rate", "value": f"{v:.2f}%", "note": "Average 30-year mortgage. " + note, "date": d}
+    if key == "gas":
+        r = fred("GASREGMWW", 40); (d, v), p = r[-1], r[-2][1]
+        c = round((v-p) * 100)
+        note = "Same as last week." if c == 0 else f"{moved(c)} {abs(c)}¢ from last week."
+        return {"name": "Gas, Midwest", "value": f"${v:.2f}", "note": "Regular, per gallon. " + note, "date": d}
+    r = fred("CPIAUCNS", 500); d, v = r[-1]
+    year_ago = dict(r)[str(int(d[:4]) - 1) + d[4:]]
+    return {"name": "Inflation", "value": f"{(v/year_ago - 1) * 100:.1f}%", "note": "How much prices rose over one year. Comes out monthly.", "date": d}
+money = old.get("money", {})
+for key in ("stocks", "mortgage", "gas", "inflation"):
+    try: money[key] = money_card(key)
+    except Exception as e: print("FAILED", key, e)
+
+json.dump({"built": int(time.time()), "items": kept[:8], "navy": navy, "money": money}, open("news.json", "w"))
