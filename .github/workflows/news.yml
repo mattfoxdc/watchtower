@@ -1,8 +1,9 @@
 name: news
 on:
-  schedule: [{cron: "7,37 * * * *"}]
+  schedule: [{cron: "3,13,23,33,43,53 * * * *"}]
   workflow_dispatch:
 permissions: {contents: write, pages: write}
+concurrency: news
 jobs:
   news:
     runs-on: ubuntu-latest

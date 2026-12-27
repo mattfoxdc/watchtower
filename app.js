@@ -67,7 +67,7 @@ $("#flare").textContent=`Latest burst of energy: ${m}, which is ${size}. Scale r
 // News and money come from news.json, rebuilt on GitHub every 30 minutes
 function spark(h){if(!h||h.length<2)return"";const lo=Math.min(...h),r=Math.max(...h)-lo||1,pts=h.map((v,i)=>`${(i*200/(h.length-1)).toFixed(1)},${(42-(v-lo)/r*38).toFixed(1)}`).join(" ");
 return`<svg class="spark" viewBox="0 0 200 46" preserveAspectRatio="none"><polygon fill="#e9b95a22" points="0,46 ${pts} 200,46"/><polyline fill="none" stroke="#e9b95a" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}"/></svg>`}
-const item=(i,tag)=>`<details class="news"><summary>${esc(i.h)}</summary><div>${i.d?esc(i.d):"No summary from the publisher."}<small>${esc(i.s||"USNI News")}${i.n>1?` · covered by ${i.n} newsrooms`:""} · ${md(i.t*1000)}, ${clock(i.t*1000)}</small>${ext(i.u,"Read the full story →")}</div></details>`;
+const item=(i,tag)=>`<details class="news"><summary>${esc(i.h)}</summary><div>${i.d?esc(i.d):""}<small>${esc(i.s||"USNI News")}${i.n>1?` · covered by ${i.n} newsrooms`:""} · ${md(i.t*1000)}, ${clock(i.t*1000)}</small>${ext(i.u,"Read the full story →")}</div></details>`;
 function list(el,a,hours,empty){const f=(a||[]).filter(i=>Date.now()-i.t*1000<hours*36e5);$(el).innerHTML=f.map(i=>item(i)).join("")||`<div class="pad">${empty}</div>`;done(el)}
 const news=()=>safe(async()=>{const d=await get("news.json?"+Date.now());
 list("#news",d.top,48,"No major stories right now.");list("#navy",d.navy,120,"No new reports this week.");list("#faith",d.faith,72,"Nothing new today.");list("#local",d.local,168,"Nothing new from Door County.");const L0=$("#local");L0.hidden=L0.previousElementSibling.hidden=!L0.querySelector("details");

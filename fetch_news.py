@@ -1,4 +1,4 @@
-import html, json, re, time, datetime, urllib.request, email.utils, xml.etree.ElementTree as ET
+import html, json, re, time, datetime, urllib.request, email.utils, xml.etree.ElementTree as ET, os, sys
 # Center and right outlets plus major wire-style newsrooms. Order = which headline is shown first.
 GENERAL = [
  ("The Hill","https://thehill.com/news/feed/"),
@@ -8,6 +8,12 @@ GENERAL = [
  ("PBS News","https://www.pbs.org/newshour/feeds/rss/headlines"),
  ("BBC","https://feeds.bbci.co.uk/news/world/rss.xml"),
  ("Washington Examiner","https://www.washingtonexaminer.com/feed"),
+]
+CATHOLIC = [
+ ("EWTN News","https://www.ewtnnews.com/rss"),
+ ("Vatican News","https://www.vaticannews.va/en.rss.xml"),
+ ("OSV News","https://www.osvnews.com/feed/"),
+ ("Crux","https://cruxnow.com/feed"),
 ]
 BUSINESS = [
  ("The Hill","https://thehill.com/business/feed/"),
@@ -29,6 +35,12 @@ def summary(raw):  # short publisher summary only, never the full article
     cut = t[:220]
     end = cut.rfind(". ")
     return cut[:end+1] if end > 80 else cut.rsplit(" ", 1)[0] + "…"
+if os.environ.get("GITHUB_EVENT_NAME") == "schedule":
+    try:
+        if time.time() - json.load(open("news.json"))["built"] < 27*60: sys.exit(0)
+    except (OSError, KeyError, ValueError):
+        pass
+
 def read(name, url, hours):
     out = []
     try:
@@ -67,7 +79,7 @@ for c in sorted(clusters, key=rank, reverse=True):
     if n < 2 and not critical: continue
     pick = min(c["items"], key=lambda i: (i["h"].endswith("?"), ORDER.index(i["s"])))
     top.append(dict(pick, n=n))
-    if len(top) == 6: break
+    if len(top) == 4: break
 
 def group(feeds, hours, count, must=None, per=3):
     out, seen = [], []
@@ -80,9 +92,31 @@ def group(feeds, hours, count, must=None, per=3):
     return sorted(out, key=lambda i: -i["t"])[:count]
 try: old = json.load(open("news.json"))
 except Exception: old = {}
-navy = group([("USNI News","https://news.usni.org/feed"), ("Defense News","https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml")], 120, 4, per=2)
-faith = group([("EWTN News","https://www.ewtnnews.com/rss"), ("Vatican News","https://www.vaticannews.va/en.rss.xml")], 72, 4, per=2)
-local = group([("Door County Pulse","https://doorcountypulse.com/feed/")], 168, 3)
+navy = group([("USNI News","https://news.usni.org/feed"), ("Defense News","https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml")], 120, 2, per=1)
+# Catholic news: things that happened, not reflections or features
+NOT_NEWS = r"\?|full text|analysis|commentary|reflection|homily|angelus|explainer|roundup|history|how |why |christmas message|in 2026|of 2026|expresses gratitude"
+NEWSY = r"\b(attack\w*|mobs?|kill\w*|court|rul\w+|judge|laws?|bill|bans?|vote\w*|government|police|arrest\w*|dies|died|appoint\w*|names|named|elect\w*|announc\w*|clos\w+|open\w*|bishops?|cardinal|archbishop|diocese|archdiocese|vatican|missiles?|persecut\w*|vandal\w*|torn|fire|shooting|abortion|schools?|approv\w*|reject\w*|visit\w*|sign\w*)\b"
+pool = [i for name, url in CATHOLIC for i in read(name, url, 72) if re.search(NEWSY, i["h"], re.I) and not re.search(NOT_NEWS, i["h"], re.I)]
+faith, seen, per = [], [], {}
+for i in sorted(pool, key=lambda i: -i["t"]):
+    w = words(i["h"])
+    if per.get(i["s"], 0) == 2 or any(alike(w, x) for x in seen): continue
+    seen.append(w); per[i["s"]] = per.get(i["s"], 0) + 1; faith.append(i)
+    if len(faith) == 6: break
+
+# Door County: every free local story from the past week
+LOCAL_OUT = r"obituar|legacy|year in review|maxpreps|basketball|hockey|wrestling|volleyball|curiosities|topside|in pop culture|new year.?s|things to do|ways to|real estate|for sale|press.?gazette|advocate|wiscnews|letter to|column|the cool down|expresses gratitude"
+local, seen = [], []
+pool = read("Door County Pulse", "https://doorcountypulse.com/category/news/feed/", 168)
+for i in read("", "https://news.google.com/rss/search?q=%22Door+County%22+OR+%22Sturgeon+Bay%22+when:7d&hl=en-US&gl=US&ceid=US:en", 168):
+    h, _, src = i["h"].rpartition(" - ")
+    if h: pool.append(dict(i, h=h, s=src, d=""))
+for i in sorted(pool, key=lambda i: -i["t"]):
+    w = words(i["h"])
+    if re.search(LOCAL_OUT, i["h"] + " " + i["s"], re.I) or any(alike(w, x) for x in seen): continue
+    seen.append(w); local.append(i)
+    if len(local) == 12: break
+
 market = group(BUSINESS, 72, 5, r"\b(stocks?|markets?|fed|federal reserve|dow|s&p|nasdaq|rates?|inflation|jobs|economy|oil|gdp|tariffs?|earnings|treasury|bitcoin)\b", per=2)
 biz = group(BUSINESS + [("Small Biz Trends","https://smallbiztrends.com/feed")], 168, 5, r"\b(small business\w*|SBA|tariffs?|tax(es)?|interest rates?|rate (cut|hike)|lending|loans?|hiring|jobs report|unemployment|minimum wage|overtime|labor|employers?|workers|layoffs|consumer spending|retail sales|bankruptc\w+|fed|federal reserve|inflation|mortgage rate|job market|job security|prices|retailers|diesel)\b", per=2)
 biz = [i for i in biz if i["h"] not in {m["h"] for m in market}]
