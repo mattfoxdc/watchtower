@@ -235,9 +235,9 @@ scrollTo(0,0);clearInterval(issTimer);clearInterval(slT);
 const load=(el,src)=>{const f=$(el);if(!f.getAttribute("src"))f.src=src};
 if(id==="home")setTimeout(()=>rmap?.invalidateSize(),50);
 if(id==="track"){pick("ships",PICK.ships);pick("planes",PICK.planes);tracker(TR)}
-if(id==="weather"){pick("wx",PICK.wx);load("#uswx",WINDY("radar",3).replace("lat=44.8&lon=-87.4","lat=39&lon=-95"));storms();pictures()}
+if(id==="weather"){pick("wx",PICK.wx);load("#uswx",WINDY("radar",3).replace("lat=44.8&lon=-87.4","lat=39&lon=-95"));storms();pictures();aurora()}
 if(id==="money"){load("#market",MARKET);tickDebt()}
-if(id==="space"){load("#stars",$("#stars").dataset.src);pictures();iss().then(()=>issMap?.invalidateSize());issTimer=setInterval(()=>document.hidden||iss(),5000);starlink();slT=setInterval(()=>document.hidden||drawSats(),3000);aurora()}}
+if(id==="space"){load("#stars",$("#stars").dataset.src);pictures();iss().then(()=>issMap?.invalidateSize());issTimer=setInterval(()=>document.hidden||iss(),5000);starlink();slT=setInterval(()=>document.hidden||drawSats(),3000)}}
 addEventListener("hashchange",show);show();
 const tick=()=>$("#clock").textContent=fmt(Date.now(),{weekday:"long",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" Door County time";
 const every=(min,...f)=>{f.forEach(x=>x());setInterval(()=>document.hidden||f.forEach(x=>x()),min*6e4)};
