@@ -93,6 +93,7 @@ def group(feeds, hours, count, must=None, per=3):
 try: old = json.load(open("news.json"))
 except Exception: old = {}
 navy = group([("USNI News","https://news.usni.org/feed"), ("Defense News","https://www.defensenews.com/arc/outboundfeeds/rss/?outputType=xml")], 120, 2, per=1)
+navy = [i for i in navy if not re.search(r"\bPulse\b", i["h"])]
 # Catholic news: things that happened, not reflections or features
 NOT_NEWS = r"\?|full text|analysis|commentary|reflection|homily|angelus|explainer|roundup|history|how |why |christmas message|in 2026|of 2026|expresses gratitude"
 NEWSY = r"\b(attack\w*|mobs?|kill\w*|court|rul\w+|judge|laws?|bill|bans?|vote\w*|government|police|arrest\w*|dies|died|appoint\w*|names|named|elect\w*|announc\w*|clos\w+|open\w*|bishops?|cardinal|archbishop|diocese|archdiocese|vatican|missiles?|persecut\w*|vandal\w*|torn|fire|shooting|abortion|schools?|approv\w*|reject\w*|visit\w*|sign\w*)\b"
