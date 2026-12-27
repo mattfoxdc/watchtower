@@ -83,7 +83,7 @@ function drawNews(){const d=DATA;if(!d)return;
 const local=fresh(d.local,168),faith=fresh(d.faith,72),top=fresh(d.top,48);
 const first=[[local[0],"Door County"],[faith[0],"Catholic"],[top[0],"World"]].filter(x=>x[0]);
 $("#rightnow").innerHTML=first.map(x=>item(...x)).join("")||`<div class="pad">Nothing major right now.</div>`;
-list("#faith",faith.slice(1),"Nothing new today.");list("#local",local.slice(1),"Nothing new from Door County.",5);list("#news",top.slice(1),"No other major stories.",3);list("#navy",fresh(d.navy,120).filter(i=>!/\bPulse\b/.test(i.h)),"No new reports this week.",2);
+list("#faith",faith.slice(1),"Nothing new today.",2);list("#local",local.slice(1),"Nothing new from Door County.",3);list("#news",top.slice(1),"No other major stories.",2);list("#navy",fresh(d.navy,120).filter(i=>!/\bPulse\b/.test(i.h)),"No new reports this week.",2);
 list("#mnews",fresh(d.market,72),"No market news right now.");list("#biz",fresh(d.biz,168),"Nothing new that affects owners.")}
 const news=()=>safe(async()=>{const d=await get("news.json?"+Date.now());DATA=d;drawNews();
 $("#updated").textContent=d.built?`News updated ${clock(d.built*1000)}`:"";
@@ -235,8 +235,8 @@ const eye=new IntersectionObserver(es=>es.forEach(e=>{const b=e.target,f=b.query
 if(e.isIntersecting&&!f)b.innerHTML=`<iframe src="https://www.youtube.com/embed/${b.dataset.v}?autoplay=1&mute=1&playsinline=1&rel=0" title="${esc(b.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
 else if(!e.isIntersecting&&f)f.remove()}),{rootMargin:"120px"});
 const cam=([id,n])=>`<div class="cam view" data-v="${id}" title="${esc(n)}" style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)"></div>`;
-const camcard=c=>`<div class="card">${cam(c)}<div class="cap"><b>${esc(c[1])}</b><button class="big-btn" data-big="${esc(c[1])}" aria-label="Full screen">${ico("⛶")}</button></div></div>`;
-$("#herocam").innerHTML=cam(CAMS[0])+`<div class="cap"><b>${esc(CAMS[0][1])}</b><button class="big-btn" data-big="${esc(CAMS[0][1])}" aria-label="Full screen">${ico("⛶")}</button></div>`;$("#camlist").innerHTML=CAMS.map(camcard).join("");for(const[k,v]of Object.entries(GROUPS))$("#"+k).innerHTML=v.map(camcard).join("");$("#nasa").innerHTML=camcard(NASA);
+const camcard=c=>`<div class="card">${cam(c)}<div class="cap"><b>${esc(c[1])}</b></div></div>`;
+$("#herocam").innerHTML=cam(CAMS[0])+`<div class="cap"><b>${esc(CAMS[0][1])}</b></div>`;$("#camlist").innerHTML=CAMS.map(camcard).join("");for(const[k,v]of Object.entries(GROUPS))$("#"+k).innerHTML=v.map(camcard).join("");$("#nasa").innerHTML=camcard(NASA);
 $$(".cam").forEach(c=>eye.observe(c));
 
 // Military aircraft, drawn here. The free feed allows 100 looks a day, so refresh gently.
