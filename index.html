@@ -1,8 +1,8 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex">
 <title>The Watchtower · Door County live</title>
-<meta name="description" content="Live Door County weather, cameras, ships, planes and the news that matters. One screen.">
+<meta name="description" content="Live Door County weather, cameras, ships, planes and the today's top stories.">
 <meta property="og:title" content="The Watchtower · Door County live">
-<meta property="og:description" content="Live weather, cameras, ships, planes and the news that matters. One screen.">
+<meta property="og:description" content="Live weather, cameras, ships, planes and the today's top stories.">
 <meta property="og:type" content="website"><meta property="og:url" content="https://mattfoxdc.github.io/watchtower/">
 <meta property="og:image" content="https://mattfoxdc.github.io/watchtower/img/logo.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0a0a0b"><meta name="apple-mobile-web-app-capable" content="yes">
@@ -68,7 +68,7 @@ details.news small{display:block;color:var(--dim);margin:6px 0}
 .tile i{font-style:normal;font-size:30px;margin-bottom:6px}
 .more{margin-top:14px}.more summary{cursor:pointer;color:var(--gold);padding:10px 0}.more h3{font-size:15px;margin:12px 0 4px}.more a{display:inline-block;margin:0 14px 8px 0}
 nav{position:fixed;left:0;right:0;bottom:0;z-index:2000;display:flex;background:#101012f2;backdrop-filter:blur(12px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
-nav a{flex:1;text-align:center;color:var(--dim);font-size:12px;padding:5px;border-radius:12px}nav a i{display:block;font-style:normal;font-size:21px}nav a.on{color:var(--gold);background:#e9b95a18}
+nav a{flex:1;text-align:center;color:var(--dim);font-size:11px;padding:5px 0;border-radius:12px}nav a i{display:block;font-style:normal;font-size:21px}nav a.on{color:var(--gold);background:#e9b95a18}
 footer{color:var(--dim);font-size:12px;padding:30px 0 10px;text-align:center}
 @media(min-width:620px){.vids{grid-template-columns:1fr 1fr}.facts{grid-template-columns:repeat(4,1fr)}}
 
@@ -85,10 +85,28 @@ nav a svg{display:block;margin:0 auto 2px;width:22px;height:22px;fill:none;strok
 .plane{color:var(--gold);font-size:19px;line-height:20px;text-align:center}
 svg.spark{width:100%;height:46px;display:block;margin:6px 0}
 .full{width:100%;display:block;background:#000}
-.rstamp{position:absolute;z-index:500;left:10px;top:10px;background:#000b;border-radius:99px;padding:4px 11px;font-size:12px}
+.money .card:last-child:nth-child(odd){grid-column:1/-1}
+.rstamp{position:absolute;z-index:500;right:10px;top:10px;background:#000b;border-radius:99px;padding:4px 11px;font-size:12px}
 .rel{position:relative}
+header h1{flex:1}#clock{color:var(--dim);font-size:14px;padding:2px 0 4px;white-space:nowrap}
+.view{position:relative}
+.shield{position:absolute;inset:0;z-index:900;width:100%;background:transparent;border:0;border-radius:0;display:flex;align-items:flex-end;justify-content:flex-end;padding:10px}
+.shield span{background:#000c;border:1px solid var(--gold);color:var(--gold);border-radius:99px;padding:6px 13px;font-size:13px;font-weight:700}
+.view.tv{position:fixed;left:0;right:0;bottom:0;top:calc(54px + env(safe-area-inset-top));z-index:3000;background:#000;aspect-ratio:auto}
+.view.tv>.shield{display:none}
+.view.tv .frame,.view.tv .map,.view.tv #issmap{height:100%;min-height:0}
+.view.tv img.full,.view.tv>img{width:100%;height:100%;object-fit:contain;aspect-ratio:auto}
+#bar{position:fixed;left:0;right:0;top:0;height:calc(54px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 12px 0;z-index:3001;background:#000;display:flex;align-items:center;justify-content:space-between;gap:10px}
+body.watching{overflow:hidden}body.watching nav{display:none}
+.big-btn{padding:6px 12px;font-size:13px;color:var(--gold);white-space:nowrap}
+.cap{align-items:center}
+#market{width:100%;height:640px;border:0;display:block}
+.debt{font:700 8vw/1.2 Georgia,serif;color:var(--gold);font-variant-numeric:tabular-nums;white-space:nowrap}@media(min-width:620px){.debt{font-size:48px}}
+.launch{padding:14px 16px;border-bottom:1px solid var(--line)}.launch:last-child{border:0}.launch p{font-size:15px;margin-top:6px;color:#d8d3c8}.launch .why{color:var(--gold)}
+.duo .view>img{width:100%;display:block}
 </style></head><body><main>
-<header><img src="img/logo.jpg" alt="The Watchtower logo"><div><h1>THE WATCHTOWER</h1><small id="clock">Door County, Wisconsin</small></div><button id="share">Share</button></header>
+<header><img src="img/logo.jpg" alt="The Watchtower logo"><h1>THE WATCHTOWER</h1><button id="share">Share</button></header>
+<p id="clock">Door County, Wisconsin</p>
 
 <section id="home">
 <div class="card herocard"><div id="herocam"></div><div class="heroinfo"><div class="t" id="temp">–</div><div id="sky" class="sub" style="margin:0">Sturgeon Bay</div><div class="ic" id="ic">🗼</div></div><p class="say" id="say">Checking conditions…</p></div>
@@ -99,50 +117,67 @@ svg.spark{width:100%;height:46px;display:block;margin:6px 0}
 <div class="card fact"><i>🌅</i><b id="fsun">Sun</b><span id="fsuns">Checking…</span></div>
 <div class="card fact"><i>🌌</i><b id="faur">Northern lights</b><span id="faurs">Checking…</span></div></div>
 <h2>Radar, moving</h2><p class="sub">The last two hours on repeat. Color is rain or snow. No color means dry.</p>
-<div class="card rel"><span class="rstamp" id="rtime">Loading radar…</span><div id="radar" class="map"></div></div>
-<h2>News that matters</h2><p class="sub">Serious headlines only. Tap one for the short version.</p>
-<div class="card" id="news"><div class="pad">Loading headlines…</div></div>
+<div class="card rel"><div class="view" data-tap data-title="Radar"><span class="rstamp" id="rtime">Loading radar…</span><div id="radar" class="map"></div></div></div>
+<h2>What you need to know today</h2><p class="sub">The stories the most newsrooms are covering. Tap for the short version.</p>
+<div class="card" id="news"><div class="pad">Loading…</div></div>
+<h2>Military</h2><div class="card" id="navy"></div>
+<h2>Church</h2><div class="card" id="faith"></div>
+<h2>Door County</h2><div class="card" id="local"></div>
+<h2>On this day</h2><div class="card" id="otd"><div class="pad">Loading…</div></div>
 </section>
 
 <section id="cams">
-<h2>Door County <span class="live">LIVE</span></h2><p class="sub">Videos start on their own, with sound off.</p><div class="stack" id="camlist"></div>
+<h2>Door County <span class="live">LIVE</span></h2><div class="stack" id="camlist"></div>
 <h2>Far away <span class="live">LIVE</span></h2><div class="stack" id="farlist"></div>
 </section>
 
 <section id="track">
 <h2>Planes <span class="live">LIVE</span></h2><p class="sub">Each icon is a real aircraft. Tap one for details.</p>
-<div class="chips" data-for="planes"></div><div class="card"><iframe class="frame" id="planes" title="Live flight map"></iframe><div class="map" id="milmap" hidden></div></div>
+<div class="chips" data-for="planes"></div><div class="card"><div class="view" data-tap data-title="Planes"><iframe class="frame" id="planes" title="Live flight map"></iframe><div class="map" id="milmap" hidden></div></div></div>
 <p class="stamp" id="planesnote"></p>
 <h2>Ships <span class="live">LIVE</span></h2><p class="sub">Each shape is a real ship. Tap one for its name and where it is headed.</p>
-<div class="chips" data-for="ships"></div><div class="card"><iframe class="frame night" id="ships" title="Live ship map"></iframe></div>
+<div class="chips" data-for="ships"></div><div class="card"><div class="view" data-tap data-title="Ships"><iframe class="frame night" id="ships" title="Live ship map"></iframe></div></div>
 <p class="stamp" id="shipsnote"></p>
-<h2>Space station <span class="live">LIVE</span></h2><p class="sub">People live on board. The dot shows where they are right now.</p><div class="card"><div id="issmap"></div><div class="pad" id="isstext">Finding it…</div></div>
-<h2>Navy news</h2><p class="sub">Warships switch off public tracking, so here is the latest reporting from USNI News.</p><div class="card" id="navy"></div>
+<h2>World events <span class="live">LIVE</span></h2><p class="sub">Red is an earthquake, orange a wildfire, purple a volcano.</p>
+<div class="card"><div class="view" data-tap data-title="World events"><div id="evmap" class="map"></div></div><div id="events"><div class="pad">Checking…</div></div></div>
 </section>
 
 <section id="weather">
 <h2>Live weather map</h2><p class="sub">Press ▶ on a map to run it forward.</p>
-<div class="chips" data-for="wx"></div><div class="card"><iframe class="frame" id="wx" title="Live weather map"></iframe></div>
+<div class="chips" data-for="wx"></div><div class="card"><div class="view" data-tap data-title="Weather map"><iframe class="frame" id="wx" title="Live weather map"></iframe></div></div>
 <p class="stamp" id="wxnote"></p>
 <div id="alerts2"></div>
+<h2>Big storms across the US</h2><p class="sub">Official warnings and watches in effect now.</p>
+<div class="card"><div class="view" data-tap data-title="US radar"><iframe class="frame" id="uswx" title="US weather radar"></iframe></div><div id="storms"><div class="pad">Checking…</div></div></div>
+<h2>Today's national forecast</h2><p class="sub">H is calm high pressure. L brings storms.</p><div class="card"><div class="view" data-tap data-title="National forecast"><img class="full" id="wpc" alt="NOAA national forecast map"></div></div>
 <h2>Next 12 hours</h2><p class="sub">The % is the chance of rain or snow.</p><div class="card strip" id="hours"></div>
 <h2>Next 7 days</h2><div class="card" id="days"></div>
 </section>
 
-<section id="world">
-<h2>Big events map <span class="live">LIVE</span></h2><p class="sub">Pulsing dots: red is an earthquake, orange a wildfire, purple a volcano. Tap one.</p>
-<div class="card"><div id="evmap" class="map"></div><div id="events"><div class="pad">Checking…</div></div></div>
-<h2>Money</h2><p class="sub">Each line shows where the number has been.</p><div class="money" id="money"></div>
-<h2>Night sky over Door County</h2><p class="sub">Drag to look around.</p><div class="card"><iframe class="frame" id="stars" title="Night sky map from Stellarium" data-src="https://stellarium-web.org/"></iframe></div>
-<h2>Northern lights forecast</h2><p class="sub">The green ring is where they can be seen. It rarely reaches Wisconsin.</p><div class="card"><img class="full" id="aurora" alt="NOAA northern lights forecast map"></div>
-<h2>Sun and Earth</h2><div class="duo">
-<div class="card"><img id="sun" alt="The sun, latest NASA picture"><div><b>The sun today</b><span id="flare">NASA picture.</span></div></div>
-<div class="card"><img id="earth" alt="Earth, latest NOAA satellite picture"><div><b>Earth right now</b>From a weather satellite. Dark side is night.</div></div></div>
-<h2>Next rocket launch</h2><div class="card pad" id="launch">Loading…</div>
-<h2>On this day</h2><div class="card" id="otd"><div class="pad">Loading…</div></div>
+<section id="money">
+<h2>US markets <span class="live">LIVE</span></h2><p class="sub">Tap a market to chart it. Green is up, red is down.</p>
+<div class="card"><iframe id="market" title="US markets from TradingView"></iframe></div>
+<h2>US debt clock</h2><div class="card pad" id="debtc"><div class="big">Loading…</div></div>
+<h2>Cost of living</h2><div class="money" id="cards"></div>
+<h2>Market news</h2><div class="card" id="mnews"></div>
+<h2>For business owners</h2><p class="sub">Rates, taxes, tariffs, hiring and lending.</p><div class="card" id="biz"></div>
 </section>
-<footer>Sources: National Weather Service, NOAA, NASA, USGS, US Treasury, FRED, Windy, RainViewer, AvioADSB (<a href="https://avioadsb.org" target="_blank" rel="noopener">CC BY-NC 4.0</a>), MyShipTracking, Blitzortung.org, Stellarium, and the camera owners on YouTube.<br><br>Numbers can lag. Not for navigation or emergencies. In an emergency call 911.</footer>
+
+<section id="space">
+<h2>Night sky over Door County</h2><div class="card"><div class="view" data-tap data-title="Night sky"><iframe class="frame" id="stars" title="Night sky map from Stellarium" data-src="https://stellarium-web.org/"></iframe></div></div>
+<h2>SpaceX satellites <span class="live">LIVE</span></h2><p class="sub">Each dot is a Starlink internet satellite.</p>
+<div class="card"><div class="view" data-tap data-title="Starlink satellites"><div id="slmap" class="map"></div></div><div class="pad" id="sltext">Loading satellites…</div></div>
+<h2>Space station <span class="live">LIVE</span></h2><p class="sub">People live on board.</p><div class="card"><div class="view" data-tap data-title="Space station"><div id="issmap"></div></div><div class="pad" id="isstext">Finding it…</div></div>
+<h2>Upcoming rocket launches</h2><div class="card" id="launch"><div class="pad">Loading…</div></div>
+<h2>Northern lights</h2><p class="sub">Green shows where they are likely in the next hour.</p><div class="card"><div class="view" data-tap data-title="Northern lights"><div id="aurmap" class="map"></div></div></div>
+<h2>Sun and Earth</h2><div class="duo">
+<div class="card"><div class="view" data-tap data-title="The sun"><img id="sun" alt="The sun, latest NASA picture"></div><div><b>The sun today</b><span id="flare">NASA picture.</span></div></div>
+<div class="card"><div class="view" data-tap data-title="Earth"><img id="earth" alt="Earth, latest NOAA satellite picture"></div><div><b>Earth right now</b>Dark side is night.</div></div></div>
+</section>
+
 </main>
-<nav><a href="#home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</a><a href="#cams"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Cameras</a><a href="#track"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l7-6"/></svg>Track</a><a href="#weather"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 010-9 6 6 0 0111.5 1.5A3.8 3.8 0 0118 18z"/></svg>Weather</a><a href="#world"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg>World</a></nav>
+<div id="bar" hidden><b id="bartitle"></b><button id="close">✕ Close</button></div>
+<nav><a href="#home"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></svg>Home</a><a href="#cams"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3"/></svg>Cameras</a><a href="#track"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12l7-6"/></svg>Track</a><a href="#weather"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 010-9 6 6 0 0111.5 1.5A3.8 3.8 0 0118 18z"/></svg>Weather</a><a href="#money"><svg viewBox="0 0 24 24"><path d="M12 3v18M16 7.5c-1-1.3-2.4-2-4-2-2.2 0-4 1.3-4 3.2 0 4.3 8 2.3 8 6.6 0 1.9-1.8 3.2-4 3.2-1.8 0-3.300-.8-4.300-2.2"/></svg>Money</a><a href="#space"><svg viewBox="0 0 24 24"><path d="M12 3l2.4 6 6.600.5-5 4.300 1.6 6.400L12 16.800 6.400 20.200 8 13.800 3 9.500 9.600 9z"/></svg>Space</a></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
-<script src="app.js?v=6"></script></body></html>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/satellite.js/5.0.0/satellite.min.js"></script>
+<script src="app.js?v=7"></script></body></html>

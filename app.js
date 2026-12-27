@@ -67,21 +67,62 @@ $("#flare").textContent=`Latest burst of energy: ${m}, which is ${size}. Scale r
 // News and money come from news.json, rebuilt on GitHub every 30 minutes
 function spark(h){if(!h||h.length<2)return"";const lo=Math.min(...h),r=Math.max(...h)-lo||1,pts=h.map((v,i)=>`${(i*200/(h.length-1)).toFixed(1)},${(42-(v-lo)/r*38).toFixed(1)}`).join(" ");
 return`<svg class="spark" viewBox="0 0 200 46" preserveAspectRatio="none"><polygon fill="#e9b95a22" points="0,46 ${pts} 200,46"/><polyline fill="none" stroke="#e9b95a" stroke-width="2" vector-effect="non-scaling-stroke" points="${pts}"/></svg>`}
+const item=(i,tag)=>`<details class="news"><summary>${esc(i.h)}</summary><div>${i.d?esc(i.d):"No summary from the publisher."}<small>${esc(i.s||"USNI News")}${i.n>1?` · covered by ${i.n} newsrooms`:""} · ${md(i.t*1000)}, ${clock(i.t*1000)}</small>${ext(i.u,"Read the full story →")}</div></details>`;
+function list(el,a,hours,empty){const f=(a||[]).filter(i=>Date.now()-i.t*1000<hours*36e5);$(el).innerHTML=f.map(i=>item(i)).join("")||`<div class="pad">${empty}</div>`;done(el)}
 const news=()=>safe(async()=>{const d=await get("news.json?"+Date.now());
-const item=i=>`<details class="news"><summary>${esc(i.h)}</summary><div>${i.d?esc(i.d):"No summary from the publisher."}<small>${esc(i.s||"USNI News")} · ${md(i.t*1000)}, ${clock(i.t*1000)}</small>${ext(i.u,"Read the full story →")}</div></details>`;
-const top=(d.items||[]).filter(i=>Date.now()-i.t*1000<48*36e5);
-$("#news").innerHTML=top.map(item).join("")||`<div class="pad">Nothing serious to report. Enjoy your day.</div>`;done("#news");
-$("#navy").innerHTML=(d.navy||[]).filter(i=>Date.now()-i.t*1000<5*864e5).slice(0,3).map(item).join("")||`<div class="pad">No new reports this week.</div>`;
-const M=d.money||{};$("#money").innerHTML=["stocks","mortgage","gas","inflation"].filter(k=>M[k]&&Date.now()-new Date(M[k].date)<(k==="inflation"?80:14)*864e5).map(k=>{const m=M[k];return`<div class="card"><span>${esc(m.name)}</span><div class="big">${esc(m.value)}</div>${spark(m.hist)}<span>${esc(m.note)}</span><span>${k==="inflation"?fmt(m.date+"T12:00:00Z",{month:"long"})+" report. Line: past year.":"As of "+md(m.date+"T12:00:00Z")}</span></div>`}).join("")+`<div class="card wide" id="debtc"></div>`;debt()},"#news");
-let DEBT;
-const debt=()=>safe(async()=>{DEBT=DEBT||(await get("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=120")).data;
-const d=DEBT[0];$("#debtc").innerHTML=`<span>US national debt</span><div class="big">$${(d.tot_pub_debt_out_amt/1e12).toFixed(2)} trillion</div>${spark(DEBT.map(x=>x.tot_pub_debt_out_amt/1e12).reverse())}<span>What the federal government owes. Line: past six months. As of ${md(d.record_date+"T12:00:00Z")}.</span>`});
+list("#news",d.top,48,"No major stories right now.");list("#navy",d.navy,120,"No new reports this week.");list("#faith",d.faith,72,"Nothing new today.");list("#local",d.local,168,"Nothing new from Door County.");
+list("#mnews",d.market,72,"No market news right now.");list("#biz",d.biz,168,"Nothing new that affects owners.");
+STORMS=d.storms||[];
+const M=d.money||{};$("#cards").innerHTML=["mortgage","gas","inflation"].filter(k=>M[k]&&Date.now()-new Date(M[k].date)<(k==="inflation"?80:14)*864e5).map(k=>{const m=M[k];return`<div class="card"><span>${esc(m.name)}</span><div class="big">${esc(m.value)}</div>${spark(m.hist)}<span>${esc(m.note)}</span><span>${k==="inflation"?fmt(m.date+"T12:00:00Z",{month:"long"})+" report":"As of "+md(m.date+"T12:00:00Z")}</span></div>`}).join("")},"#news");
+
+// Debt clock: official Treasury totals, ticking at the recent average pace
+let DEBT,RATE=0;
+const debt=()=>safe(async()=>{const a=(await get("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v2/accounting/od/debt_to_penny?sort=-record_date&page[size]=120")).data;
+const v=x=>+x.tot_pub_debt_out_amt,t=x=>Date.parse(x.record_date+"T21:00:00Z"),n=a[0],o=a.at(-1);DEBT={v:v(n),t:t(n)};RATE=Math.max(0,(v(n)-v(o))/(t(n)-t(o)));
+$("#debtc").innerHTML=`<div class="debt" id="debtn"></div><span class="sub">Estimate, ticking at the average pace of the past six months. Last official total: $${(v(n)/1e12).toFixed(2)} trillion on ${md(n.record_date+"T12:00:00Z")}.</span>${spark(a.map(x=>v(x)/1e12).reverse())}<span class="sub">About $${(RATE*864e5/1e9).toFixed(1)} billion more each day.</span>`;done("#debtc");tickDebt()},"#debtc");
+function tickDebt(){const e=$("#debtn");if(e&&DEBT)e.textContent="$"+Math.round(DEBT.v+RATE*Math.max(0,Date.now()-DEBT.t)).toLocaleString("en-US")}
+setInterval(()=>{if(location.hash==="#money"&&!document.hidden)tickDebt()},100);
+
+// Live markets (TradingView's free widget)
+const MARKET="https://s.tradingview.com/embed-widget/market-overview/?locale=en#"+encodeURIComponent(JSON.stringify({colorTheme:"dark",isTransparent:true,showChart:true,dateRange:"1D",width:"100%",height:"100%",tabs:[{title:"Markets",symbols:[["FOREXCOM:SPXUSD","S&P 500"],["FOREXCOM:DJI","Dow"],["FOREXCOM:NSXUSD","Nasdaq 100"],["FOREXCOM:US2000","Small companies"],["TVC:USOIL","Oil"],["TVC:GOLD","Gold"]].map(([s,d])=>({s,d}))}]}));
+
+// Big storms, nationwide
+let STORMS=[];
+const KINDS=[[/Hurricane|Typhoon/,"🌀"],[/Tropical Storm|Storm Surge/,"🌀"],[/Tornado/,"🌪️"],[/Blizzard/,"❄️"],[/Ice Storm/,"🧊"],[/Winter Storm/,"🌨️"],[/Extreme (Cold|Heat)/,"🌡️"],[/Severe Thunderstorm/,"⛈️"],[/Flash Flood/,"🌊"],[/High Wind/,"💨"],[/^Flood Warning/,"🌊"]];
+const STATES=new Set("AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY DC PR".split(" "));
+const storms=()=>safe(async()=>{const a=(await get(`${NWS}/alerts/active?status=actual&severity=Extreme,Severe`)).features.map(f=>f.properties);const g={};
+a.forEach(p=>{const k=KINDS.findIndex(x=>x[0].test(p.event));if(k<0)return;const o=g[p.event]||(g[p.event]={k,n:0,st:new Set(),p});o.n++;(p.geocode?.UGC||[]).forEach(u=>STATES.has(u.slice(0,2))&&u[2]&&o.st.add(u.slice(0,2)))});
+const named=STORMS.map(s=>`<div class="event">🌀 <b>${esc(s.name)}</b><span>${esc(s.kind)}, winds ${esc(s.wind)} mph</span></div>`).join("");
+const rows=Object.entries(g).filter(x=>x[1].st.size).sort((x,y)=>x[1].k-y[1].k).slice(0,7).map(([e,o])=>`<details class="news"><summary>${KINDS[o.k][1]} ${esc(e)}: ${[...o.st].sort().slice(0,8).join(", ")}${o.st.size>8?" +"+(o.st.size-8):""}</summary><div>${esc(o.p.headline)}<small>${o.n} alert${o.n>1?"s":""} of this kind. One example shown.</small>${esc((o.p.description||"").slice(0,400))}…</div></details>`).join("");
+$("#storms").innerHTML=named+rows||`<div class="pad">No major storm warnings in the US right now.</div>`;done("#storms")},"#storms");
+
+// SpaceX Starlink satellites, positions worked out on this phone from CelesTrak orbit data
+let SATS=[],slmap,slcv,slTimer,slAt=0;
+async function tle(){const U="https://celestrak.org/NORAD/elements/gp.php?GROUP=starlink&FORMAT=tle";const box=await caches?.open("orbits").catch(()=>null);const old=await box?.match(U);
+if(old&&Date.now()-+old.headers.get("x-at")<12*36e5)return old.text();
+try{const r=await fetch(U,{signal:AbortSignal.timeout(40000)});if(!r.ok)throw Error(r.status);const t=await r.text();await box?.put(U,new Response(t,{headers:{"x-at":Date.now()}}));return t}catch(e){if(old)return old.text();throw e}}
+function drawSats(){if(!slmap||!SATS.length||!window.satellite)return;const size=slmap.getSize(),px=window.devicePixelRatio||1;slcv.width=size.x*px;slcv.height=size.y*px;slcv.style.width=size.x+"px";slcv.style.height=size.y+"px";
+const c=slcv.getContext("2d");c.scale(px,px);c.fillStyle="#e9b95a";const now=new Date(),gm=satellite.gstime(now),me={latitude:satellite.degreesToRadians(HOME[0]),longitude:satellite.degreesToRadians(HOME[1]),height:.18};let up=0,all=0;
+for(const s of SATS){const p=satellite.propagate(s,now).position;if(!p)continue;const g=satellite.eciToGeodetic(p,gm);if(isNaN(g.latitude))continue;all++;
+if(satellite.ecfToLookAngles(me,satellite.eciToEcf(p,gm)).elevation>.436)up++;
+const q=slmap.latLngToContainerPoint([satellite.degreesLat(g.latitude),satellite.degreesLong(g.longitude)]);if(q.x>0&&q.y>0&&q.x<size.x&&q.y<size.y)c.fillRect(q.x-1,q.y-1,2.4,2.4)}
+const home=slmap.latLngToContainerPoint(HOME);c.strokeStyle="#fff";c.lineWidth=2;c.beginPath();c.arc(home.x,home.y,6,0,7);c.stroke();
+$("#sltext").innerHTML=`<b>${up} are high over Door County right now</b><div class="sub" style="margin:0">${all.toLocaleString()} in orbit on the map. The white ring is home.</div>`}
+async function starlink(){if(!window.L)return;if(!slmap){slmap=dark("slmap",HOME,3);slcv=document.createElement("canvas");slcv.style.cssText="position:absolute;left:0;top:0;z-index:450;pointer-events:none";$("#slmap").appendChild(slcv);slmap.on("move zoom resize",drawSats)}slmap.invalidateSize();
+if(!SATS.length||Date.now()-slAt>12*36e5){try{const l=(await tle()).split("\n").map(x=>x.trim()).filter(Boolean);const a=[];for(let i=0;i+2<l.length;i+=3)a.push(satellite.twoline2satrec(l[i+1],l[i+2]));if(a.length){SATS=a;slAt=Date.now()}}catch(e){console.warn(e);$("#sltext").textContent="Satellite data is not available right now. It will try again.";return}}
+drawSats()}
+
+// Northern lights, from NOAA's one-hour model
+let aurmap,aurdots;
+const aurora=()=>safe(async()=>{if(!aurmap){aurmap=dark("aurmap",[60,-95],2);aurdots=L.layerGroup().addTo(aurmap);L.circleMarker(HOME,{radius:6,color:"#fff",fillOpacity:0}).addTo(aurmap)}aurmap.invalidateSize();
+const d=await get("https://services.swpc.noaa.gov/json/ovation_aurora_latest.json"),r=L.canvas();aurdots.clearLayers();
+d.coordinates.forEach(([lon,lat,v])=>{if(v>=8&&lat>0&&lon%2===0)L.circleMarker([lat,lon>180?lon-360:lon],{renderer:r,radius:3,stroke:false,fillColor:v>=50?"#ff6b5e":v>=25?"#e9e95a":"#4be08a",fillOpacity:.55}).addTo(aurdots)})},null);
 
 // Dark maps drawn by this page
 const dark=(id,c,z,o={})=>{const m=L.map(id,{scrollWheelZoom:false,...o}).setView(c,z);m.attributionControl.setPrefix(false);L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{className:"base",attribution:"© OpenStreetMap"}).addTo(m);return m};
 let rmap,rframes=[],ri=0;
 const radar=()=>safe(async()=>{const d=await get("https://api.rainviewer.com/public/weather-maps.json");
-if(!rmap){rmap=dark("radar",HOME,6,{dragging:false,touchZoom:false,zoomControl:false,doubleClickZoom:false});L.circleMarker(HOME,{radius:6,color:"#e9b95a",fillOpacity:1}).addTo(rmap)}
+if(!rmap){rmap=dark("radar",HOME,6);L.circleMarker(HOME,{radius:6,color:"#e9b95a",fillOpacity:1}).addTo(rmap)}
 rframes.forEach(f=>f.layer.remove());
 rframes=d.radar.past.slice(-12).map(f=>({time:f.time*1000,layer:L.tileLayer(`${d.host}${f.path}/256/{z}/{x}/{y}/2/1_1.png`,{opacity:0,maxNativeZoom:7,attribution:"RainViewer"}).addTo(rmap)}))},null);
 setInterval(()=>{if(!rframes.length||document.hidden)return;rframes[ri%rframes.length]?.layer.setOpacity(0);ri=(ri+1)%rframes.length;const f=rframes[ri];f.layer.setOpacity(.75);$("#rtime").textContent="Radar · "+clock(f.time)},600);
@@ -108,35 +149,38 @@ if(v.value){const f=v.value.events.slice(0,3);out.push(...f.map(e=>ev("🌋",e.t
 if(!out.length)throw Error("none");$("#events").innerHTML=out.join("");done("#events")},"#events");
 
 let NEXT;
-function tickLaunch(){if(!NEXT)return;const t=Math.max(0,Math.floor((new Date(NEXT.net)-Date.now())/1000));
-$("#cd").textContent=t?`${Math.floor(t/86400)}d ${Math.floor(t/3600)%24}h ${Math.floor(t/60)%60}m ${t%60}s`:"Liftoff time"}
-const launch=()=>safe(async()=>{const d=await get("https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=8");
-NEXT=d.results.find(x=>new Date(x.net)>new Date());const [rocket,what]=NEXT.name.split("|").map(s=>s.trim());
-$("#launch").innerHTML=`<div class="big" id="cd"></div><b>${esc(rocket)}</b><div class="sub" style="margin:0">${what?"Carrying: "+esc(what)+". ":""}${esc(NEXT.pad?.location?.name)}. ${md(NEXT.net)} at ${clock(NEXT.net)}. Times often slip.</div>`;done("#launch");tickLaunch()},"#launch");
+function tickLaunch(){const e=$("#cd");if(!NEXT||!e)return;const t=Math.max(0,Math.floor((new Date(NEXT.net)-Date.now())/1000));
+e.textContent=t?`${Math.floor(t/86400)}d ${Math.floor(t/3600)%24}h ${Math.floor(t/60)%60}m ${t%60}s`:"Liftoff time"}
+const WHY={"Communications":"More internet and phone coverage from space, including rural areas.","Earth Science":"Better data on weather, land and water.","Government/Top Secret":"A government mission. Details are not public.","Navigation":"Keeps GPS-style maps and timing accurate.","Resupply":"Carries food and gear to people living in space.","Human Exploration":"People are on board.","Planetary Science":"A trip to study another world.","Astrophysics":"A telescope or probe to study deep space.","Lunar Exploration":"Part of the race back to the Moon.","Test Flight":"A test of a new rocket or system. Failure is possible."};
+const launch=()=>safe(async()=>{const d=await get("https://ll.thespacedevs.com/2.3.0/launches/upcoming/?limit=10");
+const up=d.results.filter(x=>new Date(x.net)>new Date()).slice(0,3);if(!up.length)throw Error("none");NEXT=up[0];
+$("#launch").innerHTML=up.map((x,i)=>{const [rocket,what]=x.name.split("|").map(s=>s.trim()),m=x.mission||{},about=(m.description||"").match(/[^.]+\.(\s|$)/g)?.slice(0,2).join("")||m.description||"";
+return`<div class="launch">${i?"":'<div class="big" id="cd"></div>'}<b>${esc(what||rocket)}</b><div class="sub" style="margin:0">${esc(rocket)} · ${md(x.net)} at ${clock(x.net)} · ${esc(x.pad?.location?.name)}</div>${about?`<p>${esc(about)}</p>`:""}${WHY[m.type]?`<p class="why">Why it matters: ${WHY[m.type]}</p>`:""}</div>`}).join("");done("#launch");tickLaunch()},"#launch");
 const otd=()=>safe(async()=>{const n=fmt(Date.now(),{month:"2-digit",day:"2-digit"}).split("/");const d=await get(`https://en.wikipedia.org/api/rest_v1/feed/onthisday/selected/${n[0]}/${n[1]}`);
-$("#otd").innerHTML=(d.selected.filter(x=>!/assassin|kill|massacre|bomb|execut|opened fire|dead|died|war\b/i.test(x.text))).slice(0,4).map(x=>`<div class="event"><b style="color:var(--gold)">${esc(x.year)}</b> ${esc(x.text)}</div>`).join("")+`<div class="stamp pad">Wikipedia</div>`;done("#otd")},"#otd");
+$("#otd").innerHTML=(d.selected.filter(x=>!/assassin|kill|massacre|bomb|execut|opened fire|dead|died|death|murder|war\b/i.test(x.text))).slice(0,4).map(x=>`<div class="event"><b style="color:var(--gold)">${esc(x.year)}</b> ${esc(x.text)}</div>`).join("")+`<div class="stamp pad">Wikipedia</div>`;done("#otd")},"#otd");
 
 // Space station
 let issMap,issDot,issTimer;
 async function iss(){try{const p=await get("https://api.wheretheiss.at/v1/satellites/25544");const ll=[p.latitude,p.longitude];
-if(!issMap&&window.L){issMap=dark("issmap",ll,2,{zoomControl:false,dragging:false,touchZoom:false,doubleClickZoom:false});issDot=L.circleMarker(ll,{radius:9,color:"#e9b95a",fillOpacity:.9}).addTo(issMap)}
-issDot?.setLatLng(ll);issMap?.setView(ll,2,{animate:false});
+if(!issMap&&window.L){issMap=dark("issmap",ll,2);issDot=L.circleMarker(ll,{radius:9,color:"#e9b95a",fillOpacity:.9}).addTo(issMap)}
+issDot?.setLatLng(ll);if(!$("#issmap").closest(".tv"))issMap?.setView(ll,issMap.getZoom(),{animate:false});
 const r=Math.PI/180,[a,b]=HOME,h=Math.sin((p.latitude-a)*r/2)**2+Math.cos(a*r)*Math.cos(p.latitude*r)*Math.sin((p.longitude-b)*r/2)**2;
 const mi=Math.round(7918*Math.asin(Math.sqrt(h)));
 $("#isstext").innerHTML=`<b>${mi.toLocaleString()} miles from Sturgeon Bay</b><div class="sub" style="margin:0">${Math.round(p.altitude*.621371)} miles up, moving ${Math.round(p.velocity*.621371).toLocaleString()} mph. It circles the Earth about every 90 minutes.</div>`}
 catch{if(!issMap)$("#isstext").textContent="Position not available right now."}}
 
 // Pictures that refresh
-function pictures(){if(location.hash!=="#world")return;const t=Math.floor(Date.now()/3e5);
-$("#sun").src=`https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0193.jpg?${t}`;$("#earth").src=`https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg?${t}`;$("#aurora").src=`https://services.swpc.noaa.gov/images/aurora-forecast-northern-hemisphere.jpg?${t}`}
+function pictures(){const t=Math.floor(Date.now()/3e5),set=(id,u)=>$(id).src=`${u}?${t}`;
+if(location.hash==="#space"){set("#sun","https://sdo.gsfc.nasa.gov/assets/img/latest/latest_512_0193.jpg");set("#earth","https://cdn.star.nesdis.noaa.gov/GOES19/ABI/FD/GEOCOLOR/678x678.jpg")}
+if(location.hash==="#weather")set("#wpc","https://www.wpc.ncep.noaa.gov/noaa/noaad1.gif")}
 
 // Videos load when on screen and stop when scrolled away, to spare phone data
 const eye=new IntersectionObserver(es=>es.forEach(e=>{const b=e.target,f=b.querySelector("iframe");
 if(e.isIntersecting&&!f)b.innerHTML=`<iframe src="https://www.youtube.com/embed/${b.dataset.v}?autoplay=1&mute=1&playsinline=1&rel=0" title="${esc(b.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
 else if(!e.isIntersecting&&f)f.remove()}),{rootMargin:"120px"});
-const cam=([id,n])=>`<div class="cam" data-v="${id}" title="${esc(n)}" style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)"></div>`;
-const camcard=c=>`<div class="card">${cam(c)}<div class="cap"><b>${esc(c[1])}</b><span class="live">LIVE</span></div></div>`;
-$("#herocam").innerHTML=cam(CAMS[0]);$("#camlist").innerHTML=CAMS.map(camcard).join("");$("#farlist").innerHTML=FAR.map(camcard).join("");
+const cam=([id,n])=>`<div class="cam view" data-v="${id}" title="${esc(n)}" style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)"></div>`;
+const camcard=c=>`<div class="card">${cam(c)}<div class="cap"><b>${esc(c[1])}</b><button class="big-btn" data-big="${esc(c[1])}">⛶ Big screen</button></div></div>`;
+$("#herocam").innerHTML=cam(CAMS[0])+`<div class="cap"><b>${esc(CAMS[0][1])}</b><button class="big-btn" data-big="${esc(CAMS[0][1])}">⛶ Big screen</button></div>`;$("#camlist").innerHTML=CAMS.map(camcard).join("");$("#farlist").innerHTML=FAR.map(camcard).join("");
 $$(".cam").forEach(c=>eye.observe(c));
 
 // Military aircraft, drawn here. The free feed allows 100 looks a day, so refresh gently.
@@ -157,19 +201,32 @@ function pick(id,i){PICK[id]=i;const m=MAPS[id][i],f=$("#"+id),mil=m[1]==="mil";
 $("#share").onclick=async()=>{const d={title:"The Watchtower",text:"Live Door County weather, cameras, ships and news.",url:"https://mattfoxdc.github.io/watchtower/"};
 try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.url);$("#share").textContent="Link copied"}}catch{}};
 
-const TABS=["home","cams","track","weather","world"];
-function show(){const id=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"home";
+// Big screen: maps wait behind a tap so the page scrolls freely
+$$(".view[data-tap]").forEach(v=>v.insertAdjacentHTML("beforeend",`<button type="button" class="shield" aria-label="Open ${v.dataset.title} full screen"><span>⛶ Tap to explore</span></button>`));
+let BIG,lock,backY=0;
+async function open_(v,title){if(BIG)return;BIG=v;backY=scrollY;v.parentElement.style.minHeight=v.parentElement.offsetHeight+"px";v.classList.add("tv");document.body.classList.add("watching");$("#bar").hidden=false;$("#bartitle").textContent=title;history.pushState({tv:1},"");dispatchEvent(new Event("resize"));try{lock=await navigator.wakeLock?.request("screen")}catch{}}
+function shut(){if(!BIG)return;const v=BIG;BIG=null;v.classList.remove("tv");document.body.classList.remove("watching");$("#bar").hidden=true;v.parentElement.style.minHeight="";scrollTo(0,backY);lock?.release().catch(()=>{});dispatchEvent(new Event("resize"))}
+document.addEventListener("click",e=>{const sh=e.target.closest(".shield"),b=e.target.closest("[data-big]");
+if(sh){const v=sh.parentElement,id=v.querySelector("iframe,.map:not([hidden])")?.id;open_(v,v.dataset.title)}
+if(b){const card=b.closest(".card");open_(card.querySelector(".view"),b.dataset.big)}});
+$("#close").onclick=()=>history.back();addEventListener("popstate",shut);
+
+const TABS=["home","cams","track","weather","money","space"];
+let slT;
+function show(){const id=TABS.includes(location.hash.slice(1))?location.hash.slice(1):"home";shut();
 $$("section").forEach(s=>s.classList.toggle("on",s.id===id));$$("nav a").forEach(a=>a.classList.toggle("on",a.hash==="#"+id));
-scrollTo(0,0);
-if(id==="weather")pick("wx",PICK.wx);
+scrollTo(0,0);clearInterval(issTimer);clearInterval(slT);
+const load=(el,src)=>{const f=$(el);if(!f.getAttribute("src"))f.src=src};
 if(id==="home")setTimeout(()=>rmap?.invalidateSize(),50);
-clearInterval(issTimer);
-if(id==="track"){pick("ships",PICK.ships);pick("planes",PICK.planes);iss().then(()=>issMap?.invalidateSize());issTimer=setInterval(()=>document.hidden||iss(),5000)}
-if(id==="world"){if(!evmap&&window.L){evmap=dark("evmap",[25,-40],1);evdots=L.layerGroup().addTo(evmap);drawEvents()}evmap?.invalidateSize();const s=$("#stars");if(!s.getAttribute("src"))s.src=s.dataset.src;pictures()}}
+if(id==="track"){pick("ships",PICK.ships);pick("planes",PICK.planes);if(!evmap&&window.L){evmap=dark("evmap",[25,-40],1);evdots=L.layerGroup().addTo(evmap);drawEvents()}evmap?.invalidateSize()}
+if(id==="weather"){pick("wx",PICK.wx);load("#uswx",WINDY("radar",3).replace("lat=44.8&lon=-87.4","lat=39&lon=-95"));storms();pictures()}
+if(id==="money"){load("#market",MARKET);tickDebt()}
+if(id==="space"){load("#stars",$("#stars").dataset.src);pictures();iss().then(()=>issMap?.invalidateSize());issTimer=setInterval(()=>document.hidden||iss(),5000);starlink();slT=setInterval(()=>document.hidden||drawSats(),3000);aurora()}}
 addEventListener("hashchange",show);show();
 const tick=()=>$("#clock").textContent=fmt(Date.now(),{weekday:"long",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" Door County time";
 const every=(min,...f)=>{f.forEach(x=>x());setInterval(()=>document.hidden||f.forEach(x=>x()),min*6e4)};
 tick();setInterval(tick,15000);setInterval(tickLaunch,1000);
 setInterval(pictures,3e5);
-every(5,alerts,obs,water,space,radar);every(15,news,events);every(30,forecast,sun);every(360,launch,otd);
+every(5,alerts,obs,water,space,radar);every(15,news,events);every(30,forecast,sun,debt);every(360,launch,otd);
+setInterval(()=>{if(!document.hidden&&location.hash==="#weather")storms()},6e5);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){alerts();obs();news()}});
