@@ -2,7 +2,8 @@
 const HOME=[44.834,-87.377];
 // [YouTube id, name]. Add or remove a line to change the cameras.
 const CAMS=[["ZYKB7IqxMZ4","Sturgeon Bay canal, north"],["bUomNllBJRU","Sturgeon Bay canal, south"],["UmiLYeh8-r8","Washington Island ferry"],["Zot8ShPuuKg","Northport Pier, camera 1"],["TXQcLxneF5A","Northport Pier, camera 2"],["aznpm4poXp4","Gills Rock dock"],["iKZtz27o6ns","Ephraim harbor"],["yUZ01qLCNfo","Ephraim, Edgewater view"],["HaxnYyI7YvI","Goats on the roof, Sister Bay"]];
-const FAR=[["K-zknhNgt7Y","St. Peter's Square, Vatican"],["tj4knR4r1UU","Earth from the space station"]];
+const FAR=[["K-zknhNgt7Y","St. Peter's Square, Vatican"],["ESNa1vdHcYY","Lourdes grotto, France"],["qx7gry390YA","Niagara Falls"],["yuIm1V7Ne7I","Waterhole, Namibia"],["eQ_foBERmzA","Jellyfish, Monterey Bay Aquarium"],["L6eG4ahJc_Q","Trains, Fort Madison, Iowa"],["tj4knR4r1UU","Earth from the space station"]];
+const NASA=["-7rurBIgjgw","Space station, NASA live"];
 const WINDY=(o,z=7)=>`https://embed.windy.com/embed2.html?lat=44.8&lon=-87.4&zoom=${z}&level=surface&overlay=${o}&menu=&message=true&calendar=now&type=map&location=coordinates&metricWind=mph&metricTemp=%C2%B0F`;
 const SHIP=(lat,lng,z)=>`https://embed.myshiptracking.com/embed?myst_width=100%25&myst_height=600&zoom=${z}&lat=${lat}&lng=${lng}`;
 const AIR=(lat,lon,z)=>`https://avioadsb.org/embed/map?lat=${lat}&lon=${lon}&zoom=${z}&style=dark&theme=dark&accent=e9b95a`;
@@ -217,8 +218,8 @@ const eye=new IntersectionObserver(es=>es.forEach(e=>{const b=e.target,f=b.query
 if(e.isIntersecting&&!f)b.innerHTML=`<iframe src="https://www.youtube.com/embed/${b.dataset.v}?autoplay=1&mute=1&playsinline=1&rel=0" title="${esc(b.title)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe>`;
 else if(!e.isIntersecting&&f)f.remove()}),{rootMargin:"120px"});
 const cam=([id,n])=>`<div class="cam view" data-v="${id}" title="${esc(n)}" style="background-image:url(https://i.ytimg.com/vi/${id}/hqdefault.jpg)"></div>`;
-const camcard=c=>`<div class="card">${cam(c)}<div class="cap"><b>${esc(c[1])}</b><button class="big-btn" data-big="${esc(c[1])}">⛶ Big screen</button></div></div>`;
-$("#herocam").innerHTML=cam(CAMS[0])+`<div class="cap"><b>${esc(CAMS[0][1])}</b><button class="big-btn" data-big="${esc(CAMS[0][1])}">⛶ Big screen</button></div>`;$("#camlist").innerHTML=CAMS.map(camcard).join("");$("#farlist").innerHTML=FAR.map(camcard).join("");
+const camcard=c=>`<div class="card">${cam(c)}<div class="cap"><b>${esc(c[1])}</b><button class="big-btn" data-big="${esc(c[1])}" aria-label="Full screen">⛶</button></div></div>`;
+$("#herocam").innerHTML=cam(CAMS[0])+`<div class="cap"><b>${esc(CAMS[0][1])}</b><button class="big-btn" data-big="${esc(CAMS[0][1])}" aria-label="Full screen">⛶</button></div>`;$("#camlist").innerHTML=CAMS.map(camcard).join("");$("#farlist").innerHTML=FAR.map(camcard).join("");$("#nasa").innerHTML=camcard(NASA);
 $$(".cam").forEach(c=>eye.observe(c));
 
 // Military aircraft, drawn here. The free feed allows 100 looks a day, so refresh gently.
@@ -259,7 +260,7 @@ if(id==="home")setTimeout(()=>rmap?.invalidateSize(),50);
 if(id==="track"){pick("ships",PICK.ships);pick("planes",PICK.planes);tracker(TR)}
 if(id==="weather"){pick("wx",PICK.wx);load("#uswx",WINDY("radar",3).replace("lat=44.8&lon=-87.4","lat=39&lon=-95"));storms();pictures();aurora()}
 if(id==="money"){load("#market",MARKET);tickDebt()}
-if(id==="space"){load("#stars",$("#stars").dataset.src);pictures();iss().then(()=>issMap?.invalidateSize());issTimer=setInterval(()=>document.hidden||iss(),5000);starlink();slT=setInterval(()=>document.hidden||drawSats(),3000)}}
+if(id==="space"){load("#stars",$("#stars").dataset.src);load("#solar",$("#solar").dataset.src);pictures();iss().then(()=>issMap?.invalidateSize());issTimer=setInterval(()=>document.hidden||iss(),5000);starlink();slT=setInterval(()=>document.hidden||drawSats(),3000)}}
 addEventListener("hashchange",show);show();
 const tick=()=>$("#clock").textContent=fmt(Date.now(),{weekday:"long",month:"short",day:"numeric",hour:"numeric",minute:"2-digit"})+" Door County time";
 const every=(min,...f)=>{f.forEach(x=>x());setInterval(()=>document.hidden||f.forEach(x=>x()),min*6e4)};
