@@ -256,7 +256,7 @@ const by=list=>Object.entries(list.reduce((o,x)=>(o[region(x)]=(o[region(x)]||0)
 const t=up.filter(x=>TANKER.test(kind(x)));L2.push(t.length?`<b>${t.length} refueling tankers</b> up: ${by(t)}.`:"No refueling tankers broadcasting.");
 const near=up.filter(x=>miles(44.83,-87.38,x.lat,x.lon)<200);L2.push(near.length?`<b>${near.length} within 200 miles of Door County</b>: ${esc([...new Set(near.map(x=>x.desc||x.t||"military aircraft"))].slice(0,3).join(", "))}.`:"Nothing military within 200 miles of Door County.");
 L2.push(`${up.length} military aircraft airborne and visible: ${by(up)}.`);return L2}
-async function airWatch(){try{watchBox("#airwatch",airRead(await milFetch()),`Read at ${clock(milGot)}. Most of these are routine flights. Planes with transponders off don't show.`)}catch{watchBox("#airwatch",[])}}
+async function airWatch(){try{watchBox("#airwatch",airRead(await milFetch()),`Read at ${clock(milGot)}. Most flights are routine. This free feed sees only some military aircraft, so a quiet list does not mean a quiet sky.`)}catch{watchBox("#airwatch",[])}}
 async function military(){if(!milmap){milmap=dark("milmap",[39,-95],3);mildots=L.layerGroup().addTo(milmap)}milmap.invalidateSize();
 try{const a=await milFetch();mildots.clearLayers();
 a.forEach(x=>L.marker([x.lat,x.lon],{icon:L.divIcon({className:"plane",iconSize:[20,20],html:`<div style="transform:rotate(${+x.track||0}deg)">▲</div>`})}).bindPopup(`<b>${esc(x.flight||x.r||x.hex)}</b><br>${esc(x.desc||x.t||"Military aircraft")}<br>${x.alt_baro==="ground"?"On the ground":x.alt_baro!=null?(+x.alt_baro).toLocaleString()+" feet up":""}`).addTo(mildots));
