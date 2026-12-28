@@ -174,24 +174,31 @@ let TR=0,tmap,tdots,trSeq=0;
 const row=(t,sub)=>`<div class="event">${t}<span>${sub}</span></div>`;
 const dot=(ll,size,color,html)=>L.marker(ll,{icon:L.divIcon({className:"",iconSize:[size,size],html:`<div class="pulse" style="width:${size}px;height:${size}px;--c:${color}"></div>`})}).bindPopup(html).addTo(tdots);
 const DRAW={
-async quakes(){const f=(await get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson")).features.filter(x=>x.properties.mag>=4.5);return{view:[[25,-60],1],
+async quakes(){const f=(await get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson")).features.filter(x=>x.properties.mag>=4.5);const top=[...f].sort((a,b)=>b.properties.mag-a.properties.mag)[0],big=f.filter(x=>x.properties.mag>=6),us=f.filter(x=>/Alaska|California|Hawaii|Puerto Rico|, (Nevada|Oregon|Washington|Utah|Idaho|Montana|Oklahoma|Texas)$|, CA$/.test(x.properties.place)),ts=f.filter(x=>x.properties.tsunami&&x.properties.mag>=6.5);
+const watch=top?[`<b>Biggest</b>: ${top.properties.mag.toFixed(1)}, ${esc(top.properties.place)}, ${md(top.properties.time)}.`,big.length?`<b>${big.length} strong</b> (6.0 or higher) in the past week.`:"Nothing 6.0 or higher in the past week.",us.length?`<b>${us.length} in US states or territories</b> at 4.5 or higher.`:"Nothing 4.5 or higher in the US."]:[];
+if(ts.length)watch.push(`USGS flagged ${ts.length} for tsunami review. That flag is not a warning; check tsunami.gov.`);
+return{watch,view:[[25,-60],1],
 dots:f.map(x=>[[x.geometry.coordinates[1],x.geometry.coordinates[0]],Math.round((x.properties.mag-3)*5),"#ff6b5e",`Strength ${x.properties.mag.toFixed(1)}<br>${esc(x.properties.place)}<br>${md(x.properties.time)}`]),
 list:f.sort((a,b)=>b.properties.mag-a.properties.mag).slice(0,5).map(x=>row(`<b>${x.properties.mag.toFixed(1)}</b> · ${esc(x.properties.place)}`,`${md(x.properties.time)} · ${x.properties.mag>=7?"major":x.properties.mag>=6?"strong":"moderate"}`))}},
 async fires(){const d=await get("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=IncidentTypeCategory%3D%27WF%27&outFields=IncidentName,IncidentSize,PercentContained,POOState,FireDiscoveryDateTime&orderByFields=FireDiscoveryDateTime%20DESC&resultRecordCount=2000&f=geojson");
 const f=d.features.filter(x=>x.geometry&&x.properties.IncidentSize>=10&&Date.now()-x.properties.FireDiscoveryDateTime<21*864e5);const info=p=>`${Math.round(p.IncidentSize).toLocaleString()} acres${p.PercentContained!=null?`, ${p.PercentContained}% contained`:""} · ${esc((p.POOState||"").slice(3))} · started ${md(p.FireDiscoveryDateTime)}`;
-return{view:[[38,-96],3],dots:f.map(x=>[[x.geometry.coordinates[1],x.geometry.coordinates[0]],Math.min(30,10+Math.sqrt(x.properties.IncidentSize)/4),"#ff9f43",`<b>${esc(x.properties.IncidentName)} fire</b><br>${info(x.properties)}`]),
+const open=f.filter(x=>x.properties.IncidentSize>=1000&&(x.properties.PercentContained??0)<50),wi=f.filter(x=>x.properties.POOState==="US-WI"),lg=[...f].sort((a,b)=>b.properties.IncidentSize-a.properties.IncidentSize)[0];
+const watch=f.length?[`<b>Largest</b>: ${esc(lg.properties.IncidentName)}, ${info(lg.properties)}.`,open.length?`<b>${open.length} large fire${open.length>1?"s":""} under half contained</b> (1,000+ acres).`:"No large fires running under half contained.",wi.length?`<b>In Wisconsin</b>: ${esc(wi.map(x=>x.properties.IncidentName).join(", "))}.`:"None in Wisconsin."]:["Quiet. No new US fires over 10 acres in three weeks."];
+return{watch,view:[[38,-96],3],dots:f.map(x=>[[x.geometry.coordinates[1],x.geometry.coordinates[0]],Math.min(30,10+Math.sqrt(x.properties.IncidentSize)/4),"#ff9f43",`<b>${esc(x.properties.IncidentName)} fire</b><br>${info(x.properties)}`]),
 list:f.sort((a,b)=>b.properties.IncidentSize-a.properties.IncidentSize).slice(0,5).map(x=>row(`<b>${esc(x.properties.IncidentName)}</b>`,info(x.properties))),empty:"No US fires over 10 acres started in the past three weeks."}},
 async volcanoes(){const [u,e]=await Promise.allSettled([get("https://volcanoes.usgs.gov/hans-public/api/volcano/getCapElevated"),get("https://eonet.gsfc.nasa.gov/api/v3/events?status=open&category=volcanoes&days=30")]);if(!u.value&&!e.value)throw Error("none");
 const dots=[],list=[];(u.value||[]).forEach(v=>{const c=v.color_code==="RED"?"#ff6b5e":v.color_code==="ORANGE"?"#ff9f43":"#e9e95a",lv={WARNING:"Warning: eruption under way or coming",WATCH:"Watch: elevated unrest or a small eruption",ADVISORY:"Advisory: restless"}[v.alert_level]||v.alert_level;
 dots.push([[v.latitude,v.longitude],14,c,`<b>${esc(v.volcano_name_appended)}</b><br>${esc(lv)}`]);list.push(row(`<b>${esc(v.volcano_name_appended)}</b>`,esc(lv)))});
 (e.value?.events||[]).forEach(v=>{const g=v.geometry.at(-1);if(!g||Date.now()-new Date(g.date)>21*864e5)return;dots.push([[g.coordinates[1],g.coordinates[0]],12,"#c792ea",`${esc(v.title)}<br>${md(g.date)}`]);list.push(row(`<b>${esc(v.title)}</b>`,"Activity reported "+md(g.date)))});
-return{view:[[30,-120],1],dots,list:list.slice(0,6),empty:"No volcano alerts right now."}}};
+const lvl=(u.value||[]),hot=lvl.filter(v=>["WARNING","WATCH"].includes(v.alert_level));
+const watch=u.value?[hot.length?`<b>Most active US volcanoes</b>: ${esc(hot.map(v=>v.volcano_name_appended.replace(/ Volcano$/,"")+" ("+v.alert_level.toLowerCase()+")").join(", "))}.`:"No US volcano at watch or warning.",lvl.length-hot.length?`${lvl.length-hot.length} more restless but not erupting (advisory).`:""].filter(Boolean):[];
+return{watch,view:[[30,-120],1],dots,list:list.slice(0,6),empty:"No volcano alerts right now."}}};
 async function tracker(i){TR=i;const seq=++trSeq,[,name,kind,note]=TRACKERS[i],web=kind.startsWith("http"),radar=kind==="storms",f=$("#tframe"),m=$("#tmap"),list=$("#tlist");
 $$("#tbtns button").forEach((b,j)=>b.classList.toggle("on",i===j));$("#tnote").textContent=note;$("#tview").dataset.title=name;
-f.hidden=!(web||radar);m.hidden=web||radar;list.innerHTML="";delete list.dataset.ok;
+f.hidden=!(web||radar);m.hidden=web||radar;list.innerHTML="";delete list.dataset.ok;watchBox("#twatch",[]);
 if(web||radar){const src=radar?USMAP:kind;if(f.getAttribute("src")!==src)f.src=src;if(radar)storms("#tlist");return}
 if(!window.L)return;if(!tmap){tmap=dark("tmap",[25,-60],1);tdots=L.layerGroup().addTo(tmap)}tmap.invalidateSize();tdots.clearLayers();list.innerHTML=row("Loading…","");
-try{const r=await DRAW[kind]();if(seq!==trSeq)return;tmap.setView(...r.view);tdots.clearLayers();r.dots.forEach(d=>dot(...d));list.innerHTML=r.list.join("")||row(r.empty||"Nothing to report.","")}
+try{const r=await DRAW[kind]();if(seq!==trSeq)return;tmap.setView(...r.view);tdots.clearLayers();watchBox("#twatch",r.watch||[]);r.dots.forEach(d=>dot(...d));list.innerHTML=r.list.join("")||row(r.empty||"Nothing to report.","")}
 catch(e){console.warn(e);if(seq===trSeq)list.innerHTML=row("Not available right now.","Tap the button to try again.")}}
 $("#tbtns").innerHTML=TRACKERS.map((t,i)=>`<button type="button" data-i="${i}"><i>${ico(t[0])}</i>${t[1]}</button>`).join("");
 $("#tbtns").onclick=e=>{const b=e.target.closest("button");if(b)tracker(+b.dataset.i)};
@@ -233,19 +240,35 @@ $$(".cam").forEach(c=>eye.observe(c));
 
 // Military aircraft, drawn here. The free feed allows 100 looks a day, so refresh gently.
 let milmap,mildots,milAt=0;
+let milData,milGot=0;
+async function milFetch(){if(!milData||Date.now()-milGot>6e5){const d=await get("https://avioadsb.org/v1/mil");milData=(d.ac||[]).filter(x=>x.lat!=null);milGot=Date.now()}return milData}
+const watchBox=(el,lines,foot)=>{const e=$(el);e.hidden=!lines.length;e.innerHTML=lines.length?`<div class="pad watch"><h3>Worth watching</h3><ul>${lines.map(l=>`<li>${l}</li>`).join("")}</ul>${foot?`<span class="sub">${foot}</span>`:""}</div>`:""};
+// Plain rules over the live feed: rare aircraft, emergency codes, where activity is, what is close to home
+const RARE=[[/\bE-?4B\b|^E4 /,"E-4B flying command post","airborne command center for top leaders"],[/VC-25/,"VC-25, the Air Force One aircraft","carries the President when he is aboard"],[/\bE-?6B?\b|^E6 /,"E-6B Mercury","relays orders to nuclear forces"],[/RC-?135|^R135/,"RC-135","listens to enemy signals"],[/WC-?135/,"WC-135","sniffs the air for nuclear fallout"],[/\bU-?2S?\b|^U2 /,"U-2","high-altitude spy plane"],[/RQ-?4|MQ-?4|Global Hawk|Triton/i,"Global Hawk or Triton drone","long-range surveillance"],[/\bE-?3\b|^E3(CF|TF) |Sentry/i,"E-3 Sentry","radar command plane"],[/\bB-?52|^B52/,"B-52","heavy bomber"],[/\bB-?2A?\b|^B2 /,"B-2","stealth bomber"],[/\bB-?1B?\b|^B1 /,"B-1","bomber"]];
+const TANKER=/^(K35R|K35E|KC35) |KC-?135|KC-?46|Pegasus|Stratotanker|MRTT|Voyager/i;
+const region=x=>{const a=x.lat,o=x.lon;return a>24&&a<50&&o>-126&&o<-66?"the lower 48":a>12&&a<42&&o>32&&o<63?"the Middle East":a>35&&a<72&&o>-11&&o<45?"Europe":o>95||o<-150?"the Pacific and Asia":"elsewhere"};
+const miles=(a,b,c,d)=>{const r=Math.PI/180;return 3959*Math.acos(Math.min(1,Math.sin(a*r)*Math.sin(c*r)+Math.cos(a*r)*Math.cos(c*r)*Math.cos((d-b)*r)))};
+function airRead(a){const up=a.filter(x=>x.alt_baro!=="ground"),kind=x=>`${x.t||""} ${x.desc||""}`,L2=[],name=x=>esc(x.flight?.trim()||x.r||x.hex);
+up.filter(x=>x.squawk==="7700").forEach(x=>L2.push(`<b>Emergency code</b>: ${name(x)}, ${esc(x.desc||x.t||"military aircraft")}, over ${region(x)}.`));
+for(const[re,label,why]of RARE){const m=up.filter(x=>re.test(kind(x)));if(m.length)L2.push(`<b>${m.length>1?m.length+" × ":""}${label}</b> over ${[...new Set(m.map(region))].join(" and ")}: ${why}.`)}
+if(!L2.length)L2.push("No command, spy or bomber aircraft broadcasting right now.");
+const by=list=>Object.entries(list.reduce((o,x)=>(o[region(x)]=(o[region(x)]||0)+1,o),{})).sort((p,q)=>q[1]-p[1]).map(([k,n])=>`${n} ${k==="elsewhere"?"elsewhere":"over "+k}`).join(", ");
+const t=up.filter(x=>TANKER.test(kind(x)));L2.push(t.length?`<b>${t.length} refueling tankers</b> up: ${by(t)}.`:"No refueling tankers broadcasting.");
+const near=up.filter(x=>miles(44.83,-87.38,x.lat,x.lon)<200);L2.push(near.length?`<b>${near.length} within 200 miles of Door County</b>: ${esc([...new Set(near.map(x=>x.desc||x.t||"military aircraft"))].slice(0,3).join(", "))}.`:"Nothing military within 200 miles of Door County.");
+L2.push(`${up.length} military aircraft airborne and visible: ${by(up)}.`);return L2}
+async function airWatch(){try{watchBox("#airwatch",airRead(await milFetch()),`Read at ${clock(milGot)}. Most of these are routine flights. Planes with transponders off don't show.`)}catch{watchBox("#airwatch",[])}}
 async function military(){if(!milmap){milmap=dark("milmap",[39,-95],3);mildots=L.layerGroup().addTo(milmap)}milmap.invalidateSize();
-if(Date.now()-milAt<12e4)return;milAt=Date.now();
-try{const d=await get("https://avioadsb.org/v1/mil");const a=(d.ac||[]).filter(x=>x.lat!=null);mildots.clearLayers();
+try{const a=await milFetch();mildots.clearLayers();
 a.forEach(x=>L.marker([x.lat,x.lon],{icon:L.divIcon({className:"plane",iconSize:[20,20],html:`<div style="transform:rotate(${+x.track||0}deg)">▲</div>`})}).bindPopup(`<b>${esc(x.flight||x.r||x.hex)}</b><br>${esc(x.desc||x.t||"Military aircraft")}<br>${x.alt_baro==="ground"?"On the ground":x.alt_baro!=null?(+x.alt_baro).toLocaleString()+" feet up":""}`).addTo(mildots));
-$("#planesnote").textContent=`${a.length} military aircraft broadcasting worldwide at ${clock(Date.now())}. Data: AvioADSB.`}
-catch{milAt=0;$("#planesnote").textContent="The free military feed is at its daily limit for your network, or is down. Try again later."}}
-setInterval(()=>{if(!document.hidden&&location.hash==="#track"&&PICK.planes===3)military()},12e4);
+$("#planesnote").textContent=`${a.length} military aircraft broadcasting worldwide at ${clock(milGot)}. Data: AvioADSB.`;airWatch()}
+catch{$("#planesnote").textContent="The free military feed is at its daily limit for your network, or is down. Try again later."}}
+setInterval(()=>{if(!document.hidden&&location.hash==="#track"){airWatch();if(PICK.planes===3)military()}},6e5);
 
 // Buttons
 $$(".chips[data-for]").forEach(c=>{const id=c.dataset.for;c.innerHTML=MAPS[id].map((m,i)=>`<button type="button" data-i="${i}">${m[0]}</button>`).join("");
 c.onclick=e=>{const b=e.target.closest("button");if(b)pick(id,+b.dataset.i)}});
 const PICK={wx:0,ships:0,planes:0};
-function pick(id,i){PICK[id]=i;const m=MAPS[id][i],f=$("#"+id),mil=m[1]==="mil";if(id==="planes"){f.hidden=mil;$("#milmap").hidden=!mil}if(!mil&&f.getAttribute("src")!==m[1])f.src=m[1];$("#"+id+"note").textContent=m[2];if(mil){milAt=0;military()}$$(`[data-for="${id}"] button`).forEach((b,j)=>b.classList.toggle("on",i===j))}
+function pick(id,i){PICK[id]=i;const m=MAPS[id][i],f=$("#"+id),mil=m[1]==="mil";if(id==="planes"){f.hidden=mil;$("#milmap").hidden=!mil}if(!mil&&f.getAttribute("src")!==m[1])f.src=m[1];$("#"+id+"note").textContent=m[2];if(mil)military();$$(`[data-for="${id}"] button`).forEach((b,j)=>b.classList.toggle("on",i===j))}
 $("#share").onclick=async()=>{const d={title:"The Watchtower",text:"Door County and the world, at a glance.",url:"https://mattfoxdc.github.io/watchtower/"};
 try{if(navigator.share)await navigator.share(d);else{await navigator.clipboard.writeText(d.url);$("#share").textContent="Link copied"}}catch{}};
 
@@ -266,7 +289,7 @@ $$("section").forEach(s=>s.classList.toggle("on",s.id===id));$$("nav a").forEach
 scrollTo(0,0);clearInterval(issTimer);clearInterval(slT);
 const load=(el,src)=>{const f=$(el);if(!f.getAttribute("src"))f.src=src};
 if(id==="home")setTimeout(()=>rmap?.invalidateSize(),50);
-if(id==="track"){pick("ships",PICK.ships);pick("planes",PICK.planes);tracker(TR)}
+if(id==="track"){pick("ships",PICK.ships);pick("planes",PICK.planes);airWatch();tracker(TR)}
 if(id==="weather"){pick("wx",PICK.wx);storms();pictures();aurora()}
 if(id==="money"){load("#market",MARKET);tickDebt()}
 if(id==="space"){load("#stars",$("#stars").dataset.src);load("#solar",$("#solar").dataset.src);pictures();iss().then(()=>issMap?.invalidateSize());issTimer=setInterval(()=>document.hidden||iss(),5000);starlink();slT=setInterval(()=>document.hidden||drawSats(),3000)}}
