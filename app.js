@@ -1,7 +1,7 @@
 // ── Edit these lists to change the site ──
 const HOME=[44.834,-87.377];
 // [YouTube id, name]. Add or remove a line to change the cameras.
-const CAMS=[["ZYKB7IqxMZ4","Sturgeon Bay canal, north"],["iKZtz27o6ns","Ephraim harbor"],["UmiLYeh8-r8","Washington Island ferry"],["bUomNllBJRU","Sturgeon Bay canal, south"],["yUZ01qLCNfo","Ephraim, Edgewater view"],["Zot8ShPuuKg","Northport Pier, camera 1"],["HaxnYyI7YvI","Goats on the roof, Sister Bay"],["TXQcLxneF5A","Northport Pier, camera 2"],["aznpm4poXp4","Gills Rock dock"]];
+const CAMS=[["ZYKB7IqxMZ4","Sturgeon Bay canal, north"],["bUomNllBJRU","Sturgeon Bay canal, south"],["iKZtz27o6ns","Ephraim harbor"],["yUZ01qLCNfo","Ephraim, Edgewater view"],["HaxnYyI7YvI","Goats on the roof, Sister Bay"],["aznpm4poXp4","Gills Rock dock"],["Zot8ShPuuKg","Northport Pier, camera 1"],["TXQcLxneF5A","Northport Pier, camera 2"],["UmiLYeh8-r8","Washington Island ferry"]];
 const GROUPS={faithcams:[["wDaaOGgAFu0","Marytown, St. Maximilian Kolbe Shrine, Libertyville, IL"],["K-zknhNgt7Y","St. Peter's Square, Vatican"],["ESNa1vdHcYY","Lourdes grotto, France"]]};
 const NASA=["-7rurBIgjgw","Space station, NASA live"];
 const WINDY=(o,z=7)=>`https://embed.windy.com/embed2.html?lat=44.8&lon=-87.4&zoom=${z}&level=surface&overlay=${o}&menu=&message=true&calendar=now&type=map&location=coordinates&metricWind=mph&metricTemp=%C2%B0F`;
