@@ -9,7 +9,7 @@ const SHIP=(lat,lng,z)=>`https://embed.myshiptracking.com/embed?myst_width=100%2
 const AIR=(lat,lon,z)=>`https://avioadsb.org/embed/map?lat=${lat}&lon=${lon}&zoom=${z}&style=dark&theme=dark&accent=e9b95a`;
 const BOLT="https://map.blitzortung.org/index.php?interactive=1&NavigationControl=0&FullScreenControl=0&Cookies=0&InfoDiv=0&MenuButtonDiv=1&ScaleControl=0&LightningRangeValue=6&LightningStriking=1&MapStyle=3&MapStyleRangeValue=0&Advertisment=0#5/44.8/-87.4";
 const MAPS={
-wx:[["Rain and snow",WINDY("radar"),"Radar. Blue and green are light, yellow and red are heavy."],["All US",WINDY("radar",3).replace("lat=44.8&lon=-87.4","lat=39&lon=-95"),"Radar for the whole country."],["Clouds",WINDY("satellite",6),"Satellite view of clouds."],["Wind",WINDY("wind",6),"Moving lines show wind direction. Brighter means stronger."],["Waves",WINDY("waves",7),"Wave height on the lake and bay."],["Lightning",BOLT,"Strikes as they happen, from Blitzortung.org. Quiet in winter."]],
+wx:[["Rain and snow",WINDY("radar"),"Radar. Blue and green are light, yellow and red are heavy."],["All US",WINDY("radar",3).replace("lat=44.8&lon=-87.4","lat=39&lon=-95"),"Radar for the whole country."],["Clouds",WINDY("satellite",6),"Satellite view of clouds."],["Wind",WINDY("wind",6),"Moving lines show wind direction. Brighter means stronger."],["Waves",WINDY("waves",7),"Wave height on the lake and bay."],["Lightning",BOLT,"Strikes as they happen, from Blitzortung.org. Quiet in winter."],["Smoke and air",WINDY("pm2p5",3).replace("lat=44.8&lon=-87.4","lat=45&lon=-95"),"Orange and red: unhealthy air."],["Wind globe","https://earth.nullschool.net/#current/wind/surface/level/orthographic=-87,44,500","Live global wind. Drag to spin."]],
 ships:[["Great Lakes",SHIP(44.83,-87.35,7),"Ship positions from MyShipTracking. Winter is quiet on the Lakes."],["Cruise ports",SHIP(24.5,-79,6),"Florida and the Bahamas. Cruise ships are passenger ships: the layers button shows their color."],["World",SHIP(30,-30,3),"Zoom in anywhere."]],
 planes:[["Near Door County",AIR(44.83,-87.38,7),"Live aircraft from AvioADSB."],["All US",AIR(39,-95,4),"Live aircraft from AvioADSB."],["Europe",AIR(48,10,4),"Live aircraft from AvioADSB."],["Military","mil","Military aircraft that are broadcasting. Some fly with tracking off."]]};
 
@@ -33,12 +33,8 @@ const isDay=()=>{if(SUN)return Date.now()>SUN[0]&&Date.now()<SUN[1];const h=+fmt
 const NWS="https://api.weather.gov";let POINT;
 const point=async()=>POINT||(POINT=(await get(`${NWS}/points/${HOME}`)).properties);
 const NOW={},TON={};
-function tonight(){const e=$("#tonight");if(e)e.innerHTML=[TON.sky,TON.sun,TON.moon,TON.aur].filter(Boolean).map(x=>`<div class="event">${x}</div>`).join("")||`<div class="pad">Checking…</div>`}
-function say(){const p=[];
-if(NOW.wind!=null)p.push(NOW.wind<4?"Calm.":NOW.wind<13?"Light wind.":NOW.wind<25?"Breezy.":"Very windy.");
-if(NOW.pop!=null)p.push(NOW.pop<30?"Dry for 3 hours.":`${NOW.pop}% chance of rain or snow within 3 hours.`);
-if(NOW.alerts!=null)p.push(NOW.alerts?`${NOW.alerts} weather warning${NOW.alerts>1?"s":""} below.`:"No warnings.");
-if(p.length)$("#say").textContent=p.join(" ")}
+function tonight(){const e=$("#tonight");if(e)e.innerHTML=[TON.sky].filter(Boolean).map(x=>`<div class="event">${x}</div>`).join("")||`<div class="pad">Checking…</div>`}
+function say(){const e=$("#say");e.hidden=!NOW.alerts;e.textContent=NOW.alerts?`${NOW.alerts} weather warning${NOW.alerts>1?"s":""} below.`:""}
 const alerts=()=>safe(async()=>{const a=(await get(`${NWS}/alerts/active?point=${HOME}`)).features;NOW.alerts=a.length;say();
 const h=a.map(f=>{const p=f.properties;return`<details class="alert"><summary><b>${ico("⚠️")} ${esc(p.event)}</b> · tap for details</summary><p>${esc(p.headline)}</p><p style="margin-top:8px">${esc(p.instruction||p.description||"")}</p></details>`}).join("");
 $("#alerts").innerHTML=h;$("#alerts2").innerHTML=h});
@@ -89,8 +85,7 @@ list("#mnews",fresh(d.market,72),"No market news right now.");list("#biz",fresh(
 const news=()=>safe(async()=>{const d=await get("news.json?"+Date.now());DATA=d;drawNews();
 $("#updated").textContent=d.built?`News updated ${clock(d.built*1000)}`:"";
 STORMS=d.storms||[];HL.sp=d.money?.stocks;drawHL();
-const M=d.money||{},sum=[];
-if(M.stocks)sum.push(`S&P 500: ${M.stocks.note.replace(/^.*companies\. /,"").replace(/ from the day before\.$/,"").toLowerCase()} on ${md(M.stocks.date+"T12:00:00Z")}, the last official close.`);if(M.mortgage)sum.push(`Home loans ${M.mortgage.value}.`);if(M.gas)sum.push(`Midwest gas ${M.gas.value}.`);$("#msum").textContent=sum.join(" ");
+const M=d.money||{};
 $("#cards").innerHTML=["mortgage","gas","inflation"].filter(k=>M[k]&&Date.now()-new Date(M[k].date)<(k==="inflation"?80:14)*864e5).map(k=>{const m=M[k];return`<div class="card"><span>${esc(m.name)}</span><div class="big">${esc(m.value)}</div>${spark(m.hist)}<span>${esc(m.note)}</span><span>${k==="inflation"?fmt(m.date+"T12:00:00Z",{month:"long"})+" report":"As of "+md(m.date+"T12:00:00Z")}</span></div>`}).join("")},"#rightnow");
 document.addEventListener("click",e=>{const m=e.target.closest("[data-more]");if(m){const k=m.dataset.more;OPEN.has(k)?OPEN.delete(k):OPEN.add(k);drawNews()}const j=e.target.closest("[data-jump]");if(j)$("#"+j.dataset.jump).scrollIntoView({behavior:"smooth"})});
 
@@ -155,7 +150,6 @@ if(HL.fire){const p=HL.fire.properties;add("🔥",`${esc(p.IncidentName)} fire, 
 if(HL.volc?.length)add("🌋",`${HL.volc.length} US volcano${HL.volc.length>1?"es":""} on alert`,esc(HL.volc.map(v=>v.volcano_name_appended.replace(/ Volcano$/,"")).join(", ")),"track",2);
 if(NEXT){const [rk,what]=NEXT.name.split("|").map(x=>x.trim());add("🚀",`Launch: ${esc(what||rk)}`,`${md(NEXT.net)} at ${clock(NEXT.net)} · ${esc(rk)}`,"space")}
 if(HL.sp&&Date.now()-new Date(HL.sp.date)<2.5*864e5)add("📈",`S&P 500: ${esc(HL.sp.value)}`,`${esc(HL.sp.note.replace(/^.*companies\. /,"").replace(/\.$/,""))} · close of ${md(HL.sp.date+"T12:00:00Z")}`,"money");
-if(DEBT)add("💵",`US debt: $${((DEBT.v+RATE*Math.max(0,Date.now()-DEBT.t))/1e12).toFixed(2)} trillion`,`About $${(RATE*864e5/1e9).toFixed(1)} billion more each day (estimate)`,"money");
 if(r.length){$("#hl").innerHTML=r.join("");done("#hl")}}
 const highlights=()=>safe(async()=>{const [q,f,v,a]=await Promise.allSettled([get("https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/4.5_day.geojson"),
 get("https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services/WFIGS_Incident_Locations_Current/FeatureServer/0/query?where=IncidentTypeCategory%3D%27WF%27&outFields=IncidentName,IncidentSize,PercentContained,POOState,FireDiscoveryDateTime&orderByFields=FireDiscoveryDateTime%20DESC&resultRecordCount=2000&f=geojson"),
@@ -174,11 +168,8 @@ const TRACKERS=[
 ["🌎","Earthquakes","quakes","Past week. Bigger means stronger."],
 ["🔥","Wildfires","fires","US fires. Bigger means larger."],
 ["🌋","Volcanoes","volcanoes","US alerts and recent world activity."],
-["🌀","Storms","storms","Radar and official warnings."],
 ["💻","Cyber attacks","https://livethreatmap.radware.com/","One security firm's view. Decline the cookie box."],
-["☄️","Asteroids","https://eyes.nasa.gov/apps/asteroids/#/watch","NASA: next five close passes."],
-["🌫️","Smoke and air",WINDY("pm2p5",3).replace("lat=44.8&lon=-87.4","lat=45&lon=-95"),"Orange and red: unhealthy air."],
-["🌬️","Wind globe","https://earth.nullschool.net/#current/wind/surface/level/orthographic=-87,44,500","Live global wind. Drag to spin."]];
+["☄️","Asteroids","https://eyes.nasa.gov/apps/asteroids/#/watch","NASA: next five close passes."]];
 let TR=0,tmap,tdots,trSeq=0;
 const row=(t,sub)=>`<div class="event">${t}<span>${sub}</span></div>`;
 const dot=(ll,size,color,html)=>L.marker(ll,{icon:L.divIcon({className:"",iconSize:[size,size],html:`<div class="pulse" style="width:${size}px;height:${size}px;--c:${color}"></div>`})}).bindPopup(html).addTo(tdots);
