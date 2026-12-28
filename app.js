@@ -25,7 +25,7 @@ const clock=t=>fmt(t,{hour:"numeric",minute:"2-digit"}),hour=t=>fmt(t,{hour:"num
 const get=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(25000)});if(!r.ok)throw Error(r.status);return r.json()};
 const safe=(f,el,msg="Not available right now. It will try again.")=>f().catch(e=>{console.warn(e);if(el&&!$(el).dataset.ok)$(el).innerHTML=`<div class="pad">${msg}</div>`});
 const done=el=>$(el).dataset.ok=1;
-const icon=(t,day=true)=>/thunder/i.test(t)?"⛈️":/snow|flurr|blizzard/i.test(t)?"🌨️":/sleet|ice|freezing/i.test(t)?"🧊":/rain|shower|drizzle/i.test(t)?"🌧️":/fog|haze|mist/i.test(t)?"🌁":/mostly cloudy|overcast|^cloudy/i.test(t)?"☁️":/partly|mostly sunny|mostly clear/i.test(t)?(day?"⛅":"☁️"):/clear|sunny/i.test(t)?(day?"☀️":"🌙"):/wind/i.test(t)?"💨":"🌤️";
+const icon=(t,day=true)=>/thunder/i.test(t)?"⛈️":/snow|flurr|blizzard/i.test(t)?"🌨️":/sleet|ice|freezing/i.test(t)?"🧊":/rain|shower|drizzle/i.test(t)?"🌧️":/fog|haze|mist/i.test(t)?"🌁":/mostly cloudy|overcast|^cloudy/i.test(t)?"☁️":!day&&/mostly clear/i.test(t)?"🌙":/partly|mostly sunny|mostly clear/i.test(t)?(day?"⛅":"☁️"):/clear|sunny/i.test(t)?(day?"☀️":"🌙"):/wind/i.test(t)?"💨":"🌤️";
 let SUN;
 const isDay=()=>{if(SUN)return Date.now()>SUN[0]&&Date.now()<SUN[1];const h=+fmt(Date.now(),{hour:"numeric",hourCycle:"h23"});return h>=7&&h<17};
 
@@ -45,14 +45,16 @@ $("#alerts").innerHTML=h;$("#alerts2").innerHTML=h});
 const obs=()=>safe(async()=>{const st=(await get((await point()).observationStations)).features[0].properties.stationIdentifier;
 const o=(await get(`${NWS}/stations/${st}/observations/latest`)).properties;
 if(Date.now()-new Date(o.timestamp)>3*36e5)throw Error("old reading");
-const c=o.temperature.value;if(c!=null)$("#temp").textContent=Math.round(c*9/5+32)+"°";
-const sky=o.textDescription||"";$("#sky").textContent=`${sky||"Sturgeon Bay"} · ${clock(o.timestamp)}`;if(sky)$("#ic").innerHTML=ico(icon(sky,isDay()));
+const c=o.temperature.value;if(c!=null){$("#temp").textContent=Math.round(c*9/5+32)+"°";NOW.temp=1}
+const sky=o.textDescription||"";$("#sky").textContent=sky||"Sturgeon Bay";if(sky)$("#ic").innerHTML=ico(icon(sky,isDay()));
 const w=o.windSpeed.value;if(w!=null){const mph=Math.round(w*.621371),d=o.windDirection.value,g=o.windGust.value;NOW.wind=mph;
 const from=d==null?"":["north","northeast","east","southeast","south","southwest","west","northwest"][Math.round(d/45)%8];
-$("#fwind").textContent=mph<1?"No wind":`${mph} mph wind`;$("#fwinds").textContent=(mph<1?"Flat calm.":from?`Coming from the ${from}.`:"Shifting direction.")+(g?` Gusts to ${Math.round(g*.621371)}.`:"")}say()});
+$("#wind").textContent=mph<1?"No wind":`${from?from[0].toUpperCase()+from.slice(1)+" ":""}${mph} mph${g?`, gusts ${Math.round(g*.621371)}`:""}`}say()});
 const forecast=()=>safe(async()=>{const p=await point(),[d,h]=await Promise.all([get(p.forecast),get(p.forecastHourly)]);
 const hs=h.properties.periods.filter(x=>new Date(x.endTime)>new Date()).slice(0,12);
 const nt=hs.find(x=>!x.isDaytime);if(nt){TON.sky=/sunny|clear/i.test(nt.shortForecast)&&!/mostly cloudy/i.test(nt.shortForecast)?"Clear enough for stars.":`${nt.shortForecast} this evening.`;tonight()}
+const L=hs[4];if(L){$("#later").textContent=`In 4 hours, ${hour(L.startTime)}`;$("#temp2").textContent=L.temperature+"°";$("#ic2").innerHTML=ico(icon(L.shortForecast,L.isDaytime));$("#sky2").textContent=L.shortForecast;$("#wind2").textContent=/^0 /.test(L.windSpeed)?"No wind":`${L.windDirection||""} ${L.windSpeed||""}`;$("#pop2").textContent=`${L.probabilityOfPrecipitation?.value||0}% rain or snow`}
+$("#pop").textContent=`${hs[0].probabilityOfPrecipitation?.value||0}% rain or snow`;if($("#wind").textContent==="–")$("#wind").textContent=`${hs[0].windDirection||""} ${hs[0].windSpeed||""}`;
 NOW.pop=Math.max(0,...hs.slice(0,3).map(x=>x.probabilityOfPrecipitation?.value||0));say();
 if($("#temp").textContent==="–"){$("#temp").textContent=hs[0].temperature+"°";$("#sky").textContent=hs[0].shortForecast+" · forecast";$("#ic").innerHTML=ico(icon(hs[0].shortForecast,hs[0].isDaytime))}
 $("#hours").innerHTML=hs.map(x=>`<div class="hr"><small>${hour(x.startTime)}</small><i>${ico(icon(x.shortForecast,x.isDaytime))}</i><b>${x.temperature}°</b><small>${x.probabilityOfPrecipitation?.value||0}%</small></div>`).join("");
@@ -81,9 +83,8 @@ function list(el,f,empty,max=4){const all=OPEN.has(el);$(el).innerHTML=(f.slice(
 let DATA;
 function drawNews(){const d=DATA;if(!d)return;
 const local=fresh(d.local,168),faith=fresh(d.faith,72),top=fresh(d.top,48);
-const first=[[local[0],"Door County"],[faith[0],"Catholic"],[top[0],"World"]].filter(x=>x[0]);
-$("#rightnow").innerHTML=first.map(x=>item(...x)).join("")||`<div class="pad">Nothing major right now.</div>`;
-list("#faith",faith.slice(1),"Nothing new today.",2);list("#local",local.slice(1),"Nothing new from Door County.",3);list("#news",top.slice(1),"No other major stories.",2);list("#navy",fresh(d.navy,120).filter(i=>!/\bPulse\b/.test(i.h)),"No new reports this week.",2);
+$("#rightnow").innerHTML=top[0]?item(top[0]).replace('<details class="news">','<details class="news" open>'):`<div class="pad">Nothing major right now.</div>`;
+list("#faith",faith,"Nothing new today.",2);list("#local",local,"Nothing new from Door County.",3);list("#news",top.slice(1),"No other major stories.",2);list("#navy",fresh(d.navy,120).filter(i=>!/\bPulse\b/.test(i.h)),"No new reports this week.",2);
 list("#mnews",fresh(d.market,72),"No market news right now.");list("#biz",fresh(d.biz,168),"Nothing new that affects owners.")}
 const news=()=>safe(async()=>{const d=await get("news.json?"+Date.now());DATA=d;drawNews();
 $("#updated").textContent=d.built?`News updated ${clock(d.built*1000)}`:"";
@@ -286,6 +287,6 @@ if(/iPhone|iPad/.test(navigator.userAgent)&&!navigator.standalone){let off;try{o
 $("#a2hsx").onclick=()=>{$("#a2hs").hidden=true;try{localStorage.setItem("a2hs",1)}catch{}};
 tick();setInterval(tick,15000);setInterval(tickLaunch,1000);
 setInterval(pictures,3e5);
-every(5,alerts,obs,water,space,radar);every(15,news,highlights);every(30,forecast,sun,debt);every(360,launch,otd);
+every(5,alerts,obs,water,space,radar);every(15,news,highlights,forecast);every(30,sun,debt);every(360,launch,otd);
 setInterval(()=>{if(!document.hidden&&location.hash==="#weather")storms()},6e5);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){alerts();obs();news()}});
