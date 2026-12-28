@@ -2,7 +2,7 @@
 const HOME=[44.834,-87.377];
 // [YouTube id, name]. Add or remove a line to change the cameras.
 const CAMS=[["ZYKB7IqxMZ4","Sturgeon Bay canal, north"],["iKZtz27o6ns","Ephraim harbor"],["UmiLYeh8-r8","Washington Island ferry"],["bUomNllBJRU","Sturgeon Bay canal, south"],["yUZ01qLCNfo","Ephraim, Edgewater view"],["Zot8ShPuuKg","Northport Pier, camera 1"],["HaxnYyI7YvI","Goats on the roof, Sister Bay"],["TXQcLxneF5A","Northport Pier, camera 2"],["aznpm4poXp4","Gills Rock dock"]];
-const GROUPS={faithcams:[["K-zknhNgt7Y","St. Peter's Square, Vatican"],["ESNa1vdHcYY","Lourdes grotto, France"]],naturecams:[["qx7gry390YA","Niagara Falls"],["yuIm1V7Ne7I","Waterhole, Namibia"],["eQ_foBERmzA","Jellyfish, Monterey Bay Aquarium"]],worldcams:[["L6eG4ahJc_Q","Trains, Fort Madison, Iowa"],["tj4knR4r1UU","Earth from the space station"]]};
+const GROUPS={faithcams:[["EXmmE9T2nRk","Eucharistic adoration, Niepokalanów, Poland"],["K-zknhNgt7Y","St. Peter's Square, Vatican"],["ESNa1vdHcYY","Lourdes grotto, France"]],naturecams:[["qx7gry390YA","Niagara Falls"],["yuIm1V7Ne7I","Waterhole, Namibia"],["eQ_foBERmzA","Jellyfish, Monterey Bay Aquarium"]],worldcams:[["L6eG4ahJc_Q","Trains, Fort Madison, Iowa"],["tj4knR4r1UU","Earth from the space station"]]};
 const NASA=["-7rurBIgjgw","Space station, NASA live"];
 const WINDY=(o,z=7)=>`https://embed.windy.com/embed2.html?lat=44.8&lon=-87.4&zoom=${z}&level=surface&overlay=${o}&menu=&message=true&calendar=now&type=map&location=coordinates&metricWind=mph&metricTemp=%C2%B0F`;
 const SHIP=(lat,lng,z)=>`https://embed.myshiptracking.com/embed?myst_width=100%25&myst_height=600&zoom=${z}&lat=${lat}&lng=${lng}`;
